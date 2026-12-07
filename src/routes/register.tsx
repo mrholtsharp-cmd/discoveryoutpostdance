@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { listClassesWithAvailability, submitFullRegistration } from "@/lib/registration-v2.functions";
 import { toast } from "sonner";
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2, Users, GraduationCap, CalendarDays, ClipboardCheck, Mail, DollarSign, CalendarRange, Wallet } from "lucide-react";
+import { cashDiscountPerClassCents, cashDiscountTotalCents, SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS } from "@/lib/cash-discount";
 import { REGISTRATION_FEE_CENTS, RECITAL_FEE_CENTS, CASH_DISCOUNT_PER_CLASS_CENTS, SEMESTER_MONTHS, centsToUSD } from "@/lib/business";
 import { LoadError } from "@/components/site/LoadError";
 
@@ -593,7 +594,9 @@ function Step4Review({
   state, classes, totals, setNotes,
 }: { state: WizardState; classes: ClassRow[]; totals: { monthly: number; semester: number; count: number }; setNotes: (v: string) => void }) {
   const classMap = new Map(classes.map((c) => [c.id, c]));
-  const cashDiscount = state.cash_payment ? CASH_DISCOUNT_PER_CLASS_CENTS * totals.count : 0;
+  const cashPlan = state.tuition_plan === "semester" ? "semester" : "monthly";
+  const cashPerClass = cashDiscountPerClassCents(cashPlan);
+  const cashDiscount = cashDiscountTotalCents(cashPlan, totals.count, state.cash_payment);
   const feesPerStudent = REGISTRATION_FEE_CENTS + RECITAL_FEE_CENTS;
   const totalFees = feesPerStudent * state.students.length;
   const tuitionTotal = state.tuition_plan === "semester"
@@ -672,7 +675,7 @@ function Step4Review({
         </div>
         {cashDiscount > 0 && (
           <div className="flex justify-between text-sm text-emerald-700">
-            <span>Cash discount ($5 × {totals.count} class{totals.count === 1 ? "" : "es"})</span>
+            <span>Cash discount, {cashPlan} plan ({centsToUSD(cashPerClass)} × {totals.count} class{totals.count === 1 ? "" : "es"})</span>
             <span>−{centsToUSD(cashDiscount)}</span>
           </div>
         )}
@@ -792,11 +795,11 @@ function Step4Billing({
         <div>
           <p className="font-semibold text-sm">Pay Cash at the Studio</p>
           <p className="text-xs text-muted-foreground">
-            Get a ${(CASH_DISCOUNT_PER_CLASS_CENTS / 100).toFixed(2)} discount per enrolled class. Your invoice will be marked "Payment Pending – Cash" until received.
+            Monthly plan: {centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} off per enrolled class. Semester plan: {centsToUSD(SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS)} off per enrolled class. Your invoice will be marked "Payment Pending – Cash" until received.
           </p>
           {state.cash_payment && totals.count > 0 && (
             <p className="text-xs text-emerald-700 mt-1">
-              You'll save {centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS * totals.count)}.
+              You'll save {centsToUSD(cashDiscountTotalCents(state.tuition_plan === "semester" ? "semester" : "monthly", totals.count, true))} on the {state.tuition_plan === "semester" ? "semester" : "monthly"} plan.
             </p>
           )}
         </div>

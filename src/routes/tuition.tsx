@@ -6,6 +6,7 @@ import { BUSINESS, REGISTRATION_FEE_CENTS, RECITAL_FEE_CENTS, CASH_DISCOUNT_PER_
 import { PaymentMethods } from "@/components/site/PaymentMethods";
 import { useQuery } from "@tanstack/react-query";
 import { listSchedule } from "@/lib/schedule.functions";
+import { SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS } from "@/lib/cash-discount";
 import { semesterCentsFor } from "@/lib/class-pricing";
 import { LoadError } from "@/components/site/LoadError";
 
@@ -89,7 +90,7 @@ function TuitionPage() {
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <PriceCard name="Registration Fee" price={centsToUSD(REGISTRATION_FEE_CENTS)} desc="Once per student per semester." />
           <PriceCard name="Recital Fee" price={centsToUSD(RECITAL_FEE_CENTS)} desc="Once per student." />
-          <PriceCard name="Cash Discount" price={`−${centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} / class`} desc={`Under current billing: taken off each class when you choose "Pay Cash at the Studio" during registration.`} />
+          <PriceCard name="Cash Discount" price={`−${centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} monthly / −${centsToUSD(SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS)} semester`} desc={`Per enrolled class when you choose "Pay Cash at the Studio" during registration: ${centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} off on the monthly plan, ${centsToUSD(SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS)} off on the semester plan.`} />
         </div>
 
         <Card className="mt-12 p-5 bg-muted/30">

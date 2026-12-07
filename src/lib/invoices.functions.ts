@@ -1,3 +1,4 @@
+import { cashDiscountPerClassCents, cashDiscountTotalCents } from "./cash-discount";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -5,7 +6,6 @@ import {
   BUSINESS,
   REGISTRATION_FEE_CENTS,
   RECITAL_FEE_CENTS,
-  CASH_DISCOUNT_PER_CLASS_CENTS,
   SEMESTER_MONTHS,
   seasonLabel,
   defaultDueDateISO,
@@ -239,19 +239,20 @@ export async function buildInvoiceForRegistration(input: BuildInvoiceInput): Pro
     }
   }
 
-  // 4. Cash discount ($5/class enrolled)
+  // 4. Cash discount (monthly plan $5/class, semester plan $10/class)
   const subtotal = lines.reduce((s, l) => s + l.amount_cents, 0);
+  const perClassDiscount = cashDiscountPerClassCents(input.tuitionPlan === "semester" ? "semester" : "monthly");
   let discount = 0;
   if (input.cashPayment && input.enrollments.length > 0) {
-    discount = CASH_DISCOUNT_PER_CLASS_CENTS * input.enrollments.length;
+    discount = cashDiscountTotalCents(input.tuitionPlan === "semester" ? "semester" : "monthly", input.enrollments.length, true);
     lines.push({
       student_id: null,
       student_name: null,
       class_id: null,
       category: "discount",
-      description: `Cash Discount — $${(CASH_DISCOUNT_PER_CLASS_CENTS / 100).toFixed(2)} × ${input.enrollments.length} class${input.enrollments.length === 1 ? "" : "es"}`,
+      description: `Cash Discount (${input.tuitionPlan === "semester" ? "semester" : "monthly"} plan) — $${(perClassDiscount / 100).toFixed(2)} × ${input.enrollments.length} class${input.enrollments.length === 1 ? "" : "es"}`,
       months: null,
-      unit_amount_cents: -CASH_DISCOUNT_PER_CLASS_CENTS,
+      unit_amount_cents: -perClassDiscount,
       amount_cents: -discount,
       sort_order: sort++,
     });
