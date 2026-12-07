@@ -1,77 +1,57 @@
-## Current state (verified in the database)
+# Simplify schedule and price management
 
-Total invoices: **21**. Distribution:
+## What I found (from the code, no data or billing settings inspected)
 
-| Status | Count | Notes |
-|---|---|---|
-| `new` (draft) | 14 | Admin-only under new workflow |
-| `cancelled` | 7 | Should not be payable |
-| `sent` / `overdue` / `paid` / `refunded` / `partial_refund` | 0 | None exist |
+There are currently **four** places prices live, and they do not talk to each other:
 
-Every invoice already has: `parent_id`, `parent_email`, `parent_name`, `semester_year`, `semester_label`, `tuition_plan`, `invoice_preference`, `cash_payment`, correct totals, and 1+ line items. **Structurally, all 21 invoices already fit the new workflow.** No replacement invoices are needed; no paid history to preserve; no refunds to protect.
+1. **Classes screen (Admin → Classes)** — each class stores day, time, age group, teacher, capacity and a monthly price. This is what registration and invoices actually charge. The semester price exists behind the scenes but can't be edited on this screen (it falls back to monthly × 4).
+2. **Tuition screen (Admin → Tuition)** — a separate list of tuition items, each needing a Stripe price ID. Nothing customers pay with reads it; only this admin screen uses it.
+3. **Public Tuition page** — prices are typed directly into the page ($35/mo, $30/mo, $140, $120 and the class names). Editing anything in the admin does not change it.
+4. **Fixed fees** — registration fee ($10), recital fee ($10) and cash discount ($5/class) are fixed in code.
 
-The only real drift from the new workflow is Stripe-link hygiene:
+So yes, they conflict: changing a class price in Admin → Classes changes what families are invoiced, but the public Tuition page keeps showing the old price, and Admin → Tuition changes nothing customers see or pay.
 
-- **7 draft (`new`) invoices** have a `payment_url` populated from before the "Send Invoice = generate link" rule. Under the new workflow drafts must have no Stripe link.
-- **3 of those drafts are `cash_payment = true`** (DO-2026-0002, 0003, 0005) and must never have a Stripe link at all.
-- **6 `cancelled` invoices** still have a live `payment_url`. Cancelled invoices must not be payable.
+Stripe checkout is already safe: the payment link is built from each invoice's own total at the time it is created, not from saved Stripe prices. That means the class price is the single thing that needs to be right.
 
-Nothing else needs repair, replacement, or archival.
+## Proposed cleanup
 
-## Plan
+1. **One place for class prices: Admin → Classes.** Add the semester price field, show both prices as dollars (not cents), and show a plain "Families will see: $35/month or $140/semester" preview before saving.
+2. **Public Tuition page reads from Classes.** Group classes by price automatically, so editing a class updates the page.
+3. **Fees editable in admin.** Move registration fee, recital fee and cash discount into a small "Studio fees" section on the Tuition screen, used by both the page and invoices.
+4. **Retire the old tuition items list.** Hide the Stripe price ID screen (keep the old rows untouched, read-only, so nothing is lost).
+5. **Safety rules on price edits:** changes apply to new invoices only; already sent or paid invoices never change. Show a warning listing how many families have open unpaid invoices on that class.
+6. **Friendlier Classes screen:** day/time pickers instead of free text, "Hide from public schedule" switch instead of deleting, and a confirmation before deleting a class with enrolled students.
 
-Small, admin-gated, idempotent, dry-run-first cleanup — scoped exactly to the drift above.
+## Seasonal automatic updates
 
-### 1. Add an admin migration tool: `src/lib/invoice-migration.functions.ts`
+Today the season is fixed in code (charging Aug–Nov, monthly renewal job runs on its own). For dependable seasonal changes:
 
-Two `createServerFn` handlers, both `requireSupabaseAuth` + `has_role('admin')`:
+- Add a **Seasons** concept: e.g. "Fall 2027" with its own start/end months, class list and prices, saved as a draft.
+- Owner prepares next season's schedule and prices ahead of time, previews the public pages, then picks a **go-live date**.
+- A daily scheduled check switches the public schedule, tuition page and new invoices to the new season on that date, and emails you a confirmation. Existing enrollments and invoices from the old season stay as they were.
+- Monthly renewal invoices use the price of the season they belong to.
 
-- `previewInvoiceMigration()` — reads only, returns a categorized report:
-  - `compatible[]` — invoice is fine, nothing to do
-  - `drafts_with_stale_link[]` — `status='new'`, `payment_url` set → will clear link + expire Stripe session
-  - `cash_drafts_with_link[]` — `status='new' AND cash_payment` with any link → will clear link + expire session
-  - `cancelled_with_link[]` — `status='cancelled'`, `payment_url` set → will clear link + expire session
-  - `paid_preserved[]` — untouched (currently empty)
-  - `refunded_preserved[]` — untouched (currently empty)
-  - `missing_line_items[]` — invoices with 0 line items (currently empty; flagged for manual review, never auto-created)
-  - `missing_parent_link[]` — invoices without `parent_id` (currently empty; flagged for manual review)
-  - `duplicates_needing_review[]` — same `parent_id + semester_year + renewal_month + tuition_plan` seen twice among non-cancelled (flagged, never auto-merged)
-- `runInvoiceMigration({ confirm: true })` — performs only these edits:
-  - For each drift row above: `stripe.checkout.sessions.expire(stripe_session_id)` (best-effort, ignore already-expired) then `UPDATE invoices SET payment_url=NULL, stripe_session_id=NULL, stripe_session_created_at=NULL, stripe_session_expires_at=NULL, updated_at=now()`.
-  - Never touches `status`, `total_cents`, `line_items`, `paid_at`, `sent_at`, `stripe_payment_intent_id`, `refunded_amount_cents`, `invoice_number`, `id`, `parent_id`, `notes`.
-  - Never sends email, never generates new Stripe links (Admin still clicks **Send Invoice** on a draft, which is where the workflow already creates the link).
-  - Records `admin_notes` append: `\n[migrated <ISO>] cleared stale Stripe link (workflow v2)` — used as the idempotency guard so a second run skips already-cleaned rows.
-  - Returns a report: `{ links_cleared, sessions_expired, sessions_already_expired, skipped_already_migrated, errors }`.
+This is the biggest piece; I recommend doing steps 1–4 first, then Seasons as a second phase.
 
-Idempotency guard: `WHERE payment_url IS NOT NULL AND (status IN ('new','cancelled') OR (status='new' AND cash_payment))`. A second run finds zero rows and reports "already clean".
+## Screens and files that would change
 
-### 2. Add an admin UI: `src/routes/_authenticated/admin.invoice-migration.tsx`
+- Admin → Classes: `src/routes/_authenticated/admin.classes.tsx`, `src/lib/admin-v2.functions.ts`
+- Admin → Tuition (becomes "Studio fees"): `src/routes/_authenticated/admin.tuition.tsx`, `src/lib/tuition.functions.ts`
+- Public Tuition page: `src/routes/tuition.tsx`
+- Fee usage: `src/lib/business.ts`, `src/lib/invoices.functions.ts`, `src/lib/monthly-invoices.functions.ts`
+- Phase 2 (Seasons): `src/lib/season.ts`, new Admin → Seasons screen, the monthly renewal job in `src/routes/api/public/hooks/monthly-tuition-invoices.ts`
 
-- Loads the preview.
-- Renders each bucket as a table with invoice number, parent, status, total, action ("clear link", "no change", "manual review").
-- Footer summary + a **Run migration** button that opens a confirm dialog listing the exact counts to be modified. Disabled if `links_cleared + sessions_expired == 0` (nothing to do).
-- After run, shows the result report and offers a link back to Admin → Invoices.
-- Linked from the Admin dashboard nav as "Invoice migration" (kept out of the parent portal).
+## Technical details
 
-### 3. What the plan explicitly does **not** do
+- New small `studio_settings` table (fees, cash discount) with admin-only write and public read for display values; RLS + grants.
+- Public tuition page uses a public server function returning only active classes' display fields and prices.
+- `tuition_items` left in place, admin UI removed; drop later only with your approval.
+- Phase 2: `seasons` table (name, start/end month, go_live_at, status draft/active/archived) and `season_id` on `class_schedule`; scheduled job flips status; invoices already snapshot amounts in line items, so history is preserved.
+- No Stripe products/prices, secrets or live billing settings are touched; checkout keeps using invoice totals.
 
-- No `DELETE` on invoices or line items.
-- No new invoices created. No replacement/supersede/archive rows (nothing in the current data requires it; the schema has no `superseded_by` column and adding one for zero use cases would be waste).
-- No changes to `paid`, `refunded`, `partial_refund`, `sent`, `overdue` invoices — the fixed webhook + refund handlers already handle those and none exist yet.
-- No re-emailing. No auto-Send.
-- No schema migration.
+## What I need from you
 
-### 4. Verification
-
-- `bunx tsgo --noEmit`.
-- Run the preview against the live DB via `invoke-server-function`; confirm counts match the table above (7 drafts w/ link, 6 cancelled w/ link, 3 cash overlap).
-- Run the migration once → verify: cancelled invoices show no `payment_url`, drafts show no `payment_url`, `admin_notes` carries the marker.
-- Run it a second time → verify report shows `links_cleared: 0, skipped_already_migrated: N`.
-
-## Files
-
-- **New:** `src/lib/invoice-migration.functions.ts`
-- **New:** `src/routes/_authenticated/admin.invoice-migration.tsx`
-- **Edit:** `src/routes/_authenticated/admin.tsx` — add nav card/link to the migration page.
-
-Nothing else changes.
+- Should every class have its own price, or do you prefer price groups (e.g. "Standard $35", "Musical Theater $30") that classes pick from?
+- Is the season always Aug–Nov, or do you also run spring/summer sessions?
+- When a price changes mid-season, should unsent upcoming monthly invoices use the new price or keep the old one?
+- Phase 1 only for now, or Phase 1 + Seasons together?
