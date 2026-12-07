@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { getSeasonInfo } from "@/lib/season";
+import { billingTermFor } from "@/lib/terms";
 
 type InvoiceItem = { classLabel: string; monthlyAmountCents: number; studentName?: string };
 
@@ -55,7 +55,8 @@ export const createInvoiceRequest = createServerFn({ method: "POST" })
       parent = created;
     }
 
-    const season = getSeasonInfo();
+    const term = billingTermFor();
+    if (!term) return { error: "No term is open for invoicing." };
     const groupId = crypto.randomUUID();
     const rows = data.items.map((it) => ({
       parent_id: parent!.id,
@@ -63,8 +64,8 @@ export const createInvoiceRequest = createServerFn({ method: "POST" })
       student_name: it.studentName ?? null,
       class_label: it.classLabel,
       monthly_amount_cents: it.monthlyAmountCents,
-      season_year: season.seasonYear,
-      months_remaining: season.monthsRemaining,
+      season_year: term.year,
+      months_remaining: term.months.length,
       status: "pending",
       request_group_id: groupId,
       admin_notes: data.notes ?? null,

@@ -29,7 +29,7 @@ function TuitionPage() {
   });
   // One card per class name (a class can meet on more than one day).
   const classes = Object.values(
-    (data ?? []).reduce<Record<string, any>>((acc, r: any) => {
+    (data ?? []).filter((r: any) => r.registration_open !== false).reduce<Record<string, any>>((acc, r: any) => {
       if (!acc[r.class_name]) acc[r.class_name] = { ...r, days: [] as string[] };
       acc[r.class_name].days.push(`${r.day} ${r.time}`);
       return acc;

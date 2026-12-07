@@ -1,17 +1,17 @@
-# Jan 6–Apr 28, 2027 schedule — activation notes (NOT applied)
+# Jan 6–Apr 28, 2027 release (prepared, NOT applied)
 
-Staged list: `src/lib/next-season-draft.ts` (shown on preview hosts only).
+Blocked on: owner confirming monthly online prices (30 min $30 or $35; 1 hour $35 or $40).
+Semester online: $110 (30 min) / $130 (1 hour). Cash: −$5/class monthly, −$10/class semester.
 
-Why it isn't live yet: preview and published share one database, and registration
-lists every row in `class_schedule`. Going live needs, after owner approval:
+## Release steps, in order, same sitting
+1. Fill the two `__MONTHLY_*__` tokens in `jan-2027-cutover.sql`; apply it as one migration.
+2. Set `TERM_CUTOVER_RELEASED = true` in `src/lib/terms.ts`; remove the preview-only staged cards.
+3. Publish. Do it before Jan 1, 2027 08:00 UTC (renewal cron) and before any December registration.
 
-1. Migration: add `class_schedule.active boolean not null default true` and
-   `class_schedule.registration_open boolean not null default true`.
-2. Code: public Schedule shows `active` rows; registration, Tuition page and
-   invoice creation also require `registration_open`. Admin class editor gets both switches.
-3. Data: set `active = false` on the current Tuesday/Thursday rows (no deletes —
-   enrollments, invoices and attendance reference them), insert the 9 Wednesday rows
-   with monthly/semester online prices; Ross gets `registration_open = false`, no price.
-4. Remove the preview-only staged cards.
-
-Cash discount ($5 monthly / $10 semester per class) is global code, not tied to this list.
+## Effects once released
+- Schedule: only active rows (9 Wednesday classes incl. Ross). Registration/Tuition: 8, no Ross.
+- Registration invoices: semester_year 2027, label "Jan–Apr 2027"; monthly-plan "one invoice" = months left in term.
+- Renewal cron: Jan 1 none (registration invoice covers Jan); Feb/Mar/Apr only for Jan–Apr classes; none May onward.
+- Old Fall 2026 enrollments (52 active) and their invoices stay as records; never renewed again.
+- After Apr 28, 2027 registration says the next term isn't open until a new term is added to `TERMS`.
+- A later Fall 2027 term also uses semester_year 2027; give it a distinct key and check renewal grouping first.

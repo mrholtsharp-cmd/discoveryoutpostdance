@@ -10,7 +10,7 @@ import {
   seasonLabel,
   defaultDueDateISO,
 } from "./business";
-import { getSeasonInfo } from "./season";
+import { billingTermFor, TERM_CUTOVER_RELEASED } from "./terms";
 import { ensureInvoicePaymentLink, invalidateInvoicePaymentLink } from "./payments.functions";
 
 async function ensureAdmin(context: { supabase: any; userId: string }) {
@@ -105,8 +105,12 @@ export type BuildInvoiceInput = {
 
 export async function buildInvoiceForRegistration(input: BuildInvoiceInput): Promise<{ invoiceId: string; invoiceNumber: string } | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const season = getSeasonInfo();
-  const seasonYear = season.seasonYear;
+  const term = billingTermFor();
+  if (!term) throw new Error("Registration for the next term isn't open yet. Please contact the studio.");
+  const seasonYear = term.year;
+  const termLabel = term.label;
+  // Legacy keeps the fixed 4-month count; after cutover, months left in the term.
+  const tuitionMonths = TERM_CUTOVER_RELEASED ? Math.max(1, term.months.length) : SEMESTER_MONTHS;
 
   const dev = process.env.NODE_ENV !== "production";
   if (dev) console.log(`[invoice] build_start enrollments=${input.enrollments.length}`);
@@ -143,10 +147,10 @@ export async function buildInvoiceForRegistration(input: BuildInvoiceInput): Pro
         student_name: e.student_name,
         class_id: e.class_id,
         category: "tuition_monthly",
-        description: `${e.class_name} — Monthly Tuition (${SEMESTER_MONTHS} months)`,
-        months: SEMESTER_MONTHS,
+        description: `${e.class_name} — Monthly Tuition (${tuitionMonths} months)`,
+        months: tuitionMonths,
         unit_amount_cents: e.monthly_cents,
-        amount_cents: input.invoicePreference === "monthly" ? e.monthly_cents : e.monthly_cents * SEMESTER_MONTHS,
+        amount_cents: input.invoicePreference === "monthly" ? e.monthly_cents : e.monthly_cents * tuitionMonths,
         sort_order: sort++,
       });
     } else {
@@ -184,7 +188,7 @@ export async function buildInvoiceForRegistration(input: BuildInvoiceInput): Pro
         student_name: studentName,
         class_id: null,
         category: "registration_fee",
-        description: `Registration Fee — ${studentName} (${seasonLabel(seasonYear)})`,
+        description: `Registration Fee — ${studentName} (${termLabel})`,
         months: null,
         unit_amount_cents: REGISTRATION_FEE_CENTS,
         amount_cents: REGISTRATION_FEE_CENTS,
@@ -273,7 +277,7 @@ export async function buildInvoiceForRegistration(input: BuildInvoiceInput): Pro
       parent_email: input.parentEmail,
       parent_name: input.parentName,
       semester_year: seasonYear,
-      semester_label: seasonLabel(seasonYear),
+      semester_label: termLabel,
       tuition_plan: input.tuitionPlan,
       invoice_preference: input.invoicePreference,
       cash_payment: input.cashPayment,
@@ -368,8 +372,9 @@ export const backfillMissingInvoices = createServerFn({ method: "POST" })
   .handler(async ({ context }): Promise<BackfillResult> => {
     await ensureAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const season = getSeasonInfo();
-    const seasonYear = season.seasonYear;
+    const term = billingTermFor();
+    if (!term) throw new Error("No term is open for invoicing.");
+    const seasonYear = term.year;
     const dev = process.env.NODE_ENV !== "production";
 
     const result: BackfillResult = {

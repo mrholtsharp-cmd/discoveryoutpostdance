@@ -5,6 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getSeasonInfo } from "./season";
+import { renewalTermFor, TERM_CUTOVER_RELEASED } from "./terms";
 import {
   SEMESTER_MONTHS,
   CASH_DISCOUNT_PER_CLASS_CENTS,
@@ -38,10 +39,16 @@ type RenewalResult = {
 export async function generateMonthlyRenewalInvoices(now: Date = new Date()): Promise<RenewalResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const season = getSeasonInfo();
-  const seasonYear = season.seasonYear;
   const monthKey = currentMonthKey(now);
   const label = monthLabel(now);
+  // After cutover: only Feb–Apr of the Jan–Apr term renew, and only classes of
+  // that term (old classes' enrollments never renew). Legacy path unchanged.
+  const term = TERM_CUTOVER_RELEASED ? renewalTermFor(now) : null;
+  if (TERM_CUTOVER_RELEASED && !term) {
+    return { ok: true, month: monthKey, parents_considered: 0, invoices_created: 0, deduped: 0, errors: [] };
+  }
+  const seasonYear = term ? term.year : getSeasonInfo().seasonYear;
+  const termLabel = term ? term.label : seasonLabel(seasonYear);
 
   // Find parents on monthly plan (based on their most recent invoice this season)
   const { data: recentInvoices, error: invErr } = await supabaseAdmin
@@ -82,10 +89,13 @@ export async function generateMonthlyRenewalInvoices(now: Date = new Date()): Pr
 
       const { data: enrolls } = await supabaseAdmin
         .from("enrollments")
-        .select("id, student_id, class_id, status, class_schedule:class_id(id, class_name, monthly_tuition_cents)")
+        .select(term
+          ? "id, student_id, class_id, status, class_schedule:class_id(id, class_name, monthly_tuition_cents, term_key)"
+          : "id, student_id, class_id, status, class_schedule:class_id(id, class_name, monthly_tuition_cents)")
         .in("student_id", studentIds)
         .eq("status", "active");
-      const active = (enrolls ?? []).filter((e: any) => e.class_schedule?.monthly_tuition_cents);
+      const active = (enrolls ?? []).filter((e: any) =>
+        e.class_schedule?.monthly_tuition_cents && (!term || e.class_schedule?.term_key === term.key));
       if (active.length === 0) continue;
 
       // Build line items: 1 month of tuition per active class
@@ -136,7 +146,7 @@ export async function generateMonthlyRenewalInvoices(now: Date = new Date()): Pr
           parent_email: meta.email,
           parent_name: meta.name,
           semester_year: seasonYear,
-          semester_label: seasonLabel(seasonYear),
+          semester_label: termLabel,
           tuition_plan: "monthly",
           invoice_preference: "monthly",
           cash_payment: meta.cash,

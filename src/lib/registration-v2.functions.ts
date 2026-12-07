@@ -1,3 +1,4 @@
+import { TERM_CUTOVER_RELEASED } from "./terms";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -55,10 +56,13 @@ export const listClassesWithAvailability = createServerFn({ method: "GET" })
       process.env.SUPABASE_PUBLISHABLE_KEY!,
       { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
     );
-    const { data: classes, error } = await supa
+    let cq: any = supa
       .from("class_schedule")
-      .select("id, day, class_name, time, sort_order, capacity, description, age_group, instructor, monthly_tuition_cents, semester_tuition_cents")
-      .order("day").order("sort_order");
+      .select("id, day, class_name, time, sort_order, capacity, description, age_group, instructor, monthly_tuition_cents, semester_tuition_cents");
+    // After cutover only open classes are offered (Ross and retired classes are not).
+    if (TERM_CUTOVER_RELEASED) cq = cq.eq("active", true).eq("registration_open", true);
+    const { data: classesRaw, error } = await cq.order("day").order("sort_order");
+    const classes = classesRaw as Array<import("@/integrations/supabase/types").Tables<"class_schedule">> | null;
     if (error) throw new Error(error.message);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: counts } = await supabaseAdmin
@@ -293,11 +297,16 @@ export const submitFullRegistration = createServerFn({ method: "POST" })
 
       for (const classId of s.class_ids) {
         // Class row read for name/pricing metadata used below.
-        const { data: cls } = await supabaseAdmin
-          .from("class_schedule")
-          .select("capacity, class_name, monthly_tuition_cents, semester_tuition_cents")
+        const { data: clsRaw } = await (supabaseAdmin.from("class_schedule") as any)
+          .select(TERM_CUTOVER_RELEASED
+            ? "capacity, class_name, monthly_tuition_cents, semester_tuition_cents, active, registration_open"
+            : "capacity, class_name, monthly_tuition_cents, semester_tuition_cents")
           .eq("id", classId)
           .single();
+        const cls = clsRaw as { capacity: number | null; class_name: string; monthly_tuition_cents: number | null; semester_tuition_cents: number | null; active?: boolean; registration_open?: boolean } | null;
+        if (TERM_CUTOVER_RELEASED && (!(cls as any)?.active || !(cls as any)?.registration_open)) {
+          throw new Error("One of the selected classes isn't open for registration.");
+        }
         // Atomic capacity check + insert via SECURITY DEFINER RPC (locks class row).
         const { data: rpcRows, error: rpcErr } = await supabaseAdmin
           .rpc("admin_enroll_or_waitlist", { _student_id: stu.id, _class_id: classId } as never);

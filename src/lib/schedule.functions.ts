@@ -1,16 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { TERM_CUTOVER_RELEASED } from "./terms";
+import type { Tables } from "@/integrations/supabase/types";
+
+export type ScheduleRow = Tables<"class_schedule"> & { active?: boolean; registration_open?: boolean; term_key?: string | null };
 
 export const listSchedule = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("class_schedule")
-    .select("*")
+  let q: any = supabaseAdmin.from("class_schedule").select("*");
+  // After cutover, retired classes (active=false) stay in the database for history but leave the public list.
+  if (TERM_CUTOVER_RELEASED) q = q.eq("active", true);
+  const { data, error } = await q
     .order("day", { ascending: true })
     .order("sort_order", { ascending: true });
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []) as ScheduleRow[];
 });
 
 const entrySchema = z.object({
