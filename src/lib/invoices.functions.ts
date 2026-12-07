@@ -10,7 +10,7 @@ import {
   seasonLabel,
   defaultDueDateISO,
 } from "./business";
-import { billingTermFor, TERM_CUTOVER_RELEASED } from "./terms";
+import { billingTermFor, TERM_CUTOVER_RELEASED, registrationCoverageMonthKey, billedMonthCount } from "./terms";
 import { ensureInvoicePaymentLink, invalidateInvoicePaymentLink } from "./payments.functions";
 
 async function ensureAdmin(context: { supabase: any; userId: string }) {
@@ -110,7 +110,7 @@ export async function buildInvoiceForRegistration(input: BuildInvoiceInput): Pro
   const seasonYear = term.year;
   const termLabel = term.label;
   // Legacy keeps the fixed 4-month count; after cutover, months left in the term.
-  const tuitionMonths = TERM_CUTOVER_RELEASED ? Math.max(1, term.months.length) : SEMESTER_MONTHS;
+  const tuitionMonths = billedMonthCount(new Date(), TERM_CUTOVER_RELEASED, SEMESTER_MONTHS);
 
   const dev = process.env.NODE_ENV !== "production";
   if (dev) console.log(`[invoice] build_start enrollments=${input.enrollments.length}`);
@@ -280,6 +280,11 @@ export async function buildInvoiceForRegistration(input: BuildInvoiceInput): Pro
       semester_label: termLabel,
       tuition_plan: input.tuitionPlan,
       invoice_preference: input.invoicePreference,
+      // After cutover a "pay monthly" registration invoice records the month it
+      // covers, so that month's renewal run skips it (no double charge).
+      ...(TERM_CUTOVER_RELEASED && input.invoicePreference === "monthly"
+        ? { renewal_month: registrationCoverageMonthKey(term) }
+        : {}),
       cash_payment: input.cashPayment,
       subtotal_cents: subtotal,
       discount_cents: discount,

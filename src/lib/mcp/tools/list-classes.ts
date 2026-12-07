@@ -1,4 +1,5 @@
 import { defineTool } from "@lovable.dev/mcp-js";
+import { TERM_CUTOVER_RELEASED } from "../../terms";
 import { supabaseForUser, textResult, errorResult, requireAuth } from "../supabase";
 
 export default defineTool({
@@ -11,12 +12,17 @@ export default defineTool({
     const unauth = requireAuth(ctx);
     if (unauth) return unauth;
     const supabase = supabaseForUser(ctx);
-    const { data, error } = await supabase
-      .from("class_schedule")
-      .select("id, class_name, day, time, instructor, age_group, capacity, monthly_tuition_cents, semester_tuition_cents")
-      .order("day")
-      .order("time");
+    const cols = "id, class_name, day, time, instructor, age_group, capacity, monthly_tuition_cents, semester_tuition_cents";
+    // After cutover: archived classes are left out; schedule-only classes (Ross)
+    // are listed without prices and marked not open for registration.
+    let q: any = supabase.from("class_schedule").select(TERM_CUTOVER_RELEASED ? `${cols}, active, registration_open` : cols);
+    if (TERM_CUTOVER_RELEASED) q = q.eq("active", true);
+    const { data, error } = await q.order("day").order("time");
     if (error) return errorResult(error.message);
-    return textResult({ classes: data ?? [] });
+    const classes = ((data ?? []) as any[]).map(({ active: _a, ...c }) =>
+      c.registration_open === false
+        ? { ...c, monthly_tuition_cents: null, semester_tuition_cents: null, schedule_only: true }
+        : c);
+    return textResult({ classes });
   },
 });

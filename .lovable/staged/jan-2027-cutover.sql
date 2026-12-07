@@ -12,23 +12,26 @@ COMMENT ON COLUMN public.class_schedule.active IS 'false = retired class: kept f
 COMMENT ON COLUMN public.class_schedule.registration_open IS 'false = shown on schedule only (e.g. Ross)';
 
 -- 2. Retire every current class (Fall 2026 term). Their enrollments were already
---    cancelled on Dec 7, 2026 and are not touched here.
+--    cancelled on Dec 7, 2026 and are not touched here. Runs only on the first
+--    apply (before any spring-2027 class exists); after release the admin gives
+--    every new class a term_key, so a re-run can never retire a current class.
 UPDATE public.class_schedule SET active = false, registration_open = false, term_key = 'fall-2026'
-WHERE term_key IS NULL;
+WHERE term_key IS NULL
+  AND NOT EXISTS (SELECT 1 FROM public.class_schedule WHERE term_key = 'spring-2027');
 
 -- 3. New Wednesday classes (skipped if already inserted, so a re-run cannot duplicate them) (overlaps intentional: several teachers/rooms)
 INSERT INTO public.class_schedule
   (day, class_name, time, sort_order, age_group, monthly_tuition_cents, semester_tuition_cents, active, registration_open, term_key)
 SELECT * FROM (VALUES
-  ('Wednesday','Ross','12:30–1:00',1,NULL,NULL,NULL,true,false,'spring-2027'),
-  ('Wednesday','Littles Movement','1:00–1:30',2,NULL,3500,11000,true,true,'spring-2027'),
-  ('Wednesday','Dance','1:00–2:00',3,'5–6',3500,13000,true,true,'spring-2027'),
-  ('Wednesday','Dance','1:30–2:30',4,'7–9',3500,13000,true,true,'spring-2027'),
-  ('Wednesday','Dance','2:00–3:00',5,'9–12',3500,13000,true,true,'spring-2027'),
-  ('Wednesday','Musical Theater Dance','3:00–3:30',6,NULL,3500,11000,true,true,'spring-2027'),
-  ('Wednesday','Adult Ladies Tap','3:30–4:00',7,NULL,3500,11000,true,true,'spring-2027'),
-  ('Wednesday','Adult Ladies Jazz','4:00–4:30',8,NULL,3500,11000,true,true,'spring-2027'),
-  ('Wednesday','After School Dance','4:30–5:30',9,NULL,3500,13000,true,true,'spring-2027')
+  ('Wednesday','Ross','12:30 PM – 1:00 PM',1,NULL,NULL,NULL,true,false,'spring-2027'),
+  ('Wednesday','Littles Movement','1:00 PM – 1:30 PM',2,NULL,3500,11000,true,true,'spring-2027'),
+  ('Wednesday','Dance','1:00 PM – 2:00 PM',3,'5–6',3500,13000,true,true,'spring-2027'),
+  ('Wednesday','Dance','1:30 PM – 2:30 PM',4,'7–9',3500,13000,true,true,'spring-2027'),
+  ('Wednesday','Dance','2:00 PM – 3:00 PM',5,'9–12',3500,13000,true,true,'spring-2027'),
+  ('Wednesday','Musical Theater Dance','3:00 PM – 3:30 PM',6,NULL,3500,11000,true,true,'spring-2027'),
+  ('Wednesday','Adult Ladies Tap','3:30 PM – 4:00 PM',7,NULL,3500,11000,true,true,'spring-2027'),
+  ('Wednesday','Adult Ladies Jazz','4:00 PM – 4:30 PM',8,NULL,3500,11000,true,true,'spring-2027'),
+  ('Wednesday','After School Dance','4:30 PM – 5:30 PM',9,NULL,3500,13000,true,true,'spring-2027')
 ) AS v(day, class_name, time, sort_order, age_group, monthly_tuition_cents, semester_tuition_cents, active, registration_open, term_key)
 WHERE NOT EXISTS (SELECT 1 FROM public.class_schedule WHERE term_key = 'spring-2027');
 

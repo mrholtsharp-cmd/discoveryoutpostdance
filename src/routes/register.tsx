@@ -15,6 +15,7 @@ import { listClassesWithAvailability, submitFullRegistration } from "@/lib/regis
 import { toast } from "sonner";
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2, Users, GraduationCap, CalendarDays, ClipboardCheck, Mail, DollarSign, CalendarRange, Wallet } from "lucide-react";
 import { cashDiscountPerClassCents, cashDiscountTotalCents, SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS } from "@/lib/cash-discount";
+import { billedMonthCount, midTermJoin, TERM_CUTOVER_RELEASED } from "@/lib/terms";
 import { REGISTRATION_FEE_CENTS, RECITAL_FEE_CENTS, CASH_DISCOUNT_PER_CLASS_CENTS, SEMESTER_MONTHS, centsToUSD } from "@/lib/business";
 import { LoadError } from "@/components/site/LoadError";
 
@@ -601,7 +602,7 @@ function Step4Review({
   const totalFees = feesPerStudent * state.students.length;
   const tuitionTotal = state.tuition_plan === "semester"
     ? totals.semester
-    : (state.invoice_preference === "semester" ? totals.monthly * SEMESTER_MONTHS : totals.monthly);
+    : (state.invoice_preference === "semester" ? totals.monthly * billedMonthCount(new Date(), TERM_CUTOVER_RELEASED, SEMESTER_MONTHS) : totals.monthly);
   const totalDue = tuitionTotal + totalFees - cashDiscount;
   return (
     <div className="space-y-6">
@@ -717,7 +718,9 @@ function Step4Billing({
 }) {
   const monthlyPerMonth = totals.monthly;
   const semesterTotal = totals.semester;
-  const monthlyTotal = totals.monthly * SEMESTER_MONTHS;
+  const months = billedMonthCount(new Date(), TERM_CUTOVER_RELEASED, SEMESTER_MONTHS);
+  const monthlyTotal = totals.monthly * months;
+  const midTerm = midTermJoin();
   const savings = Math.max(0, monthlyTotal - semesterTotal);
   return (
     <div className="space-y-6">
@@ -740,7 +743,7 @@ function Step4Billing({
             icon={<CalendarRange className="h-6 w-6" />}
             title="Monthly Tuition"
             price={monthlyPerMonth > 0 ? `${centsToUSD(monthlyPerMonth)}/mo` : "Per class rate"}
-            subPrice={monthlyPerMonth > 0 ? `${centsToUSD(monthlyTotal)} total over ${SEMESTER_MONTHS} months` : `${SEMESTER_MONTHS} monthly payments`}
+            subPrice={monthlyPerMonth > 0 ? `${centsToUSD(monthlyTotal)} total over ${months} month${months === 1 ? "" : "s"}` : `${months} monthly payment${months === 1 ? "" : "s"}`}
             desc="Pay each month during the semester. Best if you prefer smaller recurring payments."
           />
           <BigPlanCard
@@ -749,13 +752,18 @@ function Step4Billing({
             icon={<Wallet className="h-6 w-6" />}
             title="Semester Tuition"
             price={semesterTotal > 0 ? centsToUSD(semesterTotal) : "Pay in full"}
-            subPrice={semesterTotal > 0 ? `One payment for the full ${SEMESTER_MONTHS}-month semester` : "One payment upfront"}
+            subPrice={semesterTotal > 0 ? (midTerm ? "One flat price for the whole term" : `One payment for the full ${SEMESTER_MONTHS}-month semester`) : "One payment upfront"}
             desc="Pay the whole semester at once. Simplest — one invoice, done for the season."
             badge={savings > 0 ? `Save ${centsToUSD(savings)}` : undefined}
           />
         </div>
         {state.tuition_plan === null && (
           <p className="mt-3 text-xs text-destructive">Please choose a tuition plan to continue.</p>
+        )}
+        {midTerm && totals.count > 0 && (
+          <p className="mt-3 rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">
+            The term has already started. Semester tuition is one flat price for the whole term and isn't reduced for a late start. With {midTerm.monthsLeft} month{midTerm.monthsLeft === 1 ? "" : "s"} left, monthly tuition totals {centsToUSD(monthlyTotal)}{monthlyTotal < semesterTotal ? ", which costs less" : ""}.
+          </p>
         )}
       </fieldset>
 

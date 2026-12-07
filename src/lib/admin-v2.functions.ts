@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { TERM_CUTOVER_RELEASED, newClassTermFields } from "./terms";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -215,6 +216,9 @@ const classSchema = z.object({
   instructor: z.string().nullable().optional(),
   monthly_tuition_cents: z.number().int().min(0).nullable().optional(),
   semester_tuition_cents: z.number().int().min(0).nullable().optional(),
+  // Only stored after the term cutover (the columns don't exist before it).
+  active: z.boolean().optional(),
+  registration_open: z.boolean().optional(),
 });
 
 export const upsertClassAdmin = createServerFn({ method: "POST" })
@@ -223,12 +227,18 @@ export const upsertClassAdmin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ensureAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    if (data.id) {
-      const { id, ...patch } = data;
-      const { error } = await supabaseAdmin.from("class_schedule").update(patch as never).eq("id", id);
+    const { active, registration_open, ...base } = data;
+    const termFields = TERM_CUTOVER_RELEASED
+      ? { ...(active !== undefined ? { active } : {}), ...(registration_open !== undefined ? { registration_open } : {}) }
+      : {};
+    if (base.id) {
+      const { id, ...patch } = base;
+      const { error } = await supabaseAdmin.from("class_schedule").update({ ...patch, ...termFields } as never).eq("id", id);
       if (error) throw new Error(error.message);
     } else {
-      const { error } = await supabaseAdmin.from("class_schedule").insert(data as never);
+      // New classes join the open term explicitly, so renewals include them and
+      // re-running the cutover SQL never retires them.
+      const { error } = await supabaseAdmin.from("class_schedule").insert({ ...base, ...termFields, ...newClassTermFields() } as never);
       if (error) throw new Error(error.message);
     }
     return { ok: true };
@@ -356,10 +366,11 @@ export const listTeachersAdmin = createServerFn({ method: "GET" })
     await ensureAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin.from("class_schedule")
-      .select("id, instructor, class_name, day, time").not("instructor", "is", null);
+      .select(TERM_CUTOVER_RELEASED ? "id, instructor, class_name, day, time, active" : "id, instructor, class_name, day, time").not("instructor", "is", null);
     if (error) throw new Error(error.message);
     const byName: Record<string, { name: string; classes: Array<{ id: string; class_name: string; day: string; time: string }> }> = {};
-    for (const c of data ?? []) {
+    for (const c of (data ?? []) as any[]) {
+      if (TERM_CUTOVER_RELEASED && c.active === false) continue; // archived classes aren't current teaching
       const name = (c.instructor ?? "").trim();
       if (!name) continue;
       byName[name] ??= { name, classes: [] };

@@ -5,7 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getSeasonInfo } from "./season";
-import { renewalTermFor, TERM_CUTOVER_RELEASED, legacyRenewalsAllowed } from "./terms";
+import { renewalTermFor, TERM_CUTOVER_RELEASED, legacyRenewalsAllowed, studioMonthKey, coveredPairs, type CoverageInvoice } from "./terms";
 import {
   SEMESTER_MONTHS,
   CASH_DISCOUNT_PER_CLASS_CENTS,
@@ -39,8 +39,11 @@ type RenewalResult = {
 export async function generateMonthlyRenewalInvoices(now: Date = new Date()): Promise<RenewalResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const monthKey = currentMonthKey(now);
-  const label = monthLabel(now);
+  // After cutover, months follow the studio's local calendar (same as registration).
+  const monthKey = TERM_CUTOVER_RELEASED ? studioMonthKey(now) : currentMonthKey(now);
+  const label = TERM_CUTOVER_RELEASED
+    ? new Date(`${monthKey}-15T12:00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
+    : monthLabel(now);
   // After cutover: only Feb–Apr of the Jan–Apr term renew, and only classes of
   // that term (old classes' enrollments never renew). Legacy path unchanged.
   const term = TERM_CUTOVER_RELEASED ? renewalTermFor(now) : null;
@@ -94,8 +97,23 @@ export async function generateMonthlyRenewalInvoices(now: Date = new Date()): Pr
           : "id, student_id, class_id, status, class_schedule:class_id(id, class_name, monthly_tuition_cents)")
         .in("student_id", studentIds)
         .eq("status", "active");
-      const active = (enrolls ?? []).filter((e: any) =>
+      let active = (enrolls ?? []).filter((e: any) =>
         e.class_schedule?.monthly_tuition_cents && (!term || e.class_schedule?.term_key === term.key));
+      if (term && active.length > 0) {
+        // Skip classes already billed for this month (e.g. a registration
+        // invoice that covers it) or paid for the whole term.
+        const { data: prior, error: priorErr } = await supabaseAdmin
+          .from("invoices")
+          .select("status, renewal_month, invoice_preference, invoice_line_items(category, student_id, class_id)")
+          .eq("parent_id", parentId)
+          .eq("semester_label", termLabel);
+        if (priorErr) throw new Error(priorErr.message);
+        const covered = coveredPairs(((prior ?? []) as any[]).map((i): CoverageInvoice => ({
+          status: i.status, renewal_month: i.renewal_month, invoice_preference: i.invoice_preference,
+          lines: i.invoice_line_items ?? [],
+        })), monthKey);
+        active = active.filter((e: any) => !covered.has(`${e.student_id}:${e.class_id}`));
+      }
       if (active.length === 0) continue;
 
       // Build line items: 1 month of tuition per active class

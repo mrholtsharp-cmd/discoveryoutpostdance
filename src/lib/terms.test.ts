@@ -60,3 +60,47 @@ describe("old classes end Jan 6, 2027", () => {
     expect(renewalTermFor(d("2027-02-01"), true)?.key).toBe("spring-2027");
   });
 });
+
+import { studioMonthKey, registrationCoverageMonthKey, coveredPairs, newClassTermFields, billedMonthCount, midTermJoin } from "./terms";
+describe("studio calendar (Lawton time, not UTC)", () => {
+  it("9 pm Jan 31 Lawton time is still January", () => {
+    const lateJan31 = new Date("2027-02-01T03:00:00Z");
+    expect(studioMonthKey(lateJan31)).toBe("2027-01");
+    expect(billingTermFor(lateJan31, true)?.months).toEqual([1, 2, 3, 4]);
+  });
+});
+describe("no double billing at a month boundary", () => {
+  it("a pay-monthly registration made Feb 1 covers February", () => {
+    const b = billingTermFor(d("2027-02-01"), true)!;
+    expect(registrationCoverageMonthKey(b)).toBe("2027-02");
+  });
+  it("February renewal skips classes already on a February invoice or paid for the term", () => {
+    const covered = coveredPairs([
+      { status: "new", renewal_month: "2027-02", invoice_preference: "monthly", lines: [{ category: "tuition_monthly", student_id: "s1", class_id: "c1" }] },
+      { status: "paid", renewal_month: null, invoice_preference: "semester", lines: [{ category: "tuition_semester", student_id: "s2", class_id: "c2" }] },
+      { status: "cancelled", renewal_month: "2027-02", invoice_preference: "monthly", lines: [{ category: "tuition_monthly", student_id: "s3", class_id: "c3" }] },
+      { status: "paid", renewal_month: "2027-01", invoice_preference: "monthly", lines: [{ category: "tuition_monthly", student_id: "s4", class_id: "c4" }] },
+    ], "2027-02");
+    expect([...covered].sort()).toEqual(["s1:c1", "s2:c2"]);
+  });
+});
+describe("classes added in the admin after cutover", () => {
+  it("get the open term, so renewals include them and the SQL never retires them", () => {
+    expect(newClassTermFields(d("2026-12-20"), true)).toEqual({ term_key: "spring-2027" });
+  });
+  it("get nothing before cutover (column doesn't exist yet)", () => {
+    expect(newClassTermFields(d("2026-12-20"), false)).toEqual({});
+  });
+});
+describe("monthly totals and mid-term semester promise", () => {
+  it("monthly plan covers 4 months before the term, 2 when joining in March", () => {
+    expect(billedMonthCount(d("2026-12-20"), true)).toBe(4);
+    expect(billedMonthCount(d("2027-03-10"), true)).toBe(2);
+    expect(billedMonthCount(d("2027-03-10"), false)).toBe(4);
+  });
+  it("mid-term notice only after Jan 6, 2027 and only after release", () => {
+    expect(midTermJoin(d("2027-01-05"), true)).toBeNull();
+    expect(midTermJoin(d("2027-03-10"), true)).toEqual({ monthsLeft: 2 });
+    expect(midTermJoin(d("2027-03-10"), false)).toBeNull();
+  });
+});

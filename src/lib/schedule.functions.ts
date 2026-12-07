@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { TERM_CUTOVER_RELEASED } from "./terms";
+import { TERM_CUTOVER_RELEASED, newClassTermFields } from "./terms";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type ScheduleRow = Tables<"class_schedule"> & { active?: boolean; registration_open?: boolean; term_key?: string | null };
@@ -56,7 +56,7 @@ export const upsertScheduleEntry = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => entrySchema.parse(d))
   .handler(async ({ data, context }) => {
     await ensureAdmin(context);
-    const { error } = await context.supabase.from("class_schedule").upsert(data);
+    const { error } = await context.supabase.from("class_schedule").upsert(data.id ? data : { ...data, ...newClassTermFields() });
     if (error) throw new Error(error.message);
     return { ok: true };
   });

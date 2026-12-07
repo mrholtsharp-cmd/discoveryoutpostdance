@@ -29,3 +29,12 @@ describe("cutover SQL matches the confirmed list", () => {
     expect([ross[5], ross[6], ross[8]]).toEqual(["NULL", "NULL", "false"]);
   });
 });
+
+describe("cutover SQL re-run safety", () => {
+  it("retires old classes only on the first apply", () => {
+    expect(sql).toMatch(/WHERE term_key IS NULL\s+AND NOT EXISTS \(SELECT 1 FROM public\.class_schedule WHERE term_key = 'spring-2027'\)/);
+  });
+  it("new class times include AM/PM", () => {
+    for (const r of rows) expect(r[2]).toMatch(/^\d{1,2}:\d{2} [AP]M – \d{1,2}:\d{2} [AP]M$/);
+  });
+});
