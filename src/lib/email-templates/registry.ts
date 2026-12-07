@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { template as registrationNotification } from './registration-notification'
+import { template as registrationRoster } from './registration-roster'
 import { template as paymentConfirmation } from './payment-confirmation'
 import { template as paymentFailedParent } from './payment-failed-parent'
 import { template as paymentFailedAdmin } from './payment-failed-admin'
@@ -28,6 +29,7 @@ export interface TemplateEntry {
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'registration-notification': registrationNotification,
+  'registration-roster': registrationRoster,
   'payment-confirmation': paymentConfirmation,
   'payment-failed-parent': paymentFailedParent,
   'payment-failed-admin': paymentFailedAdmin,

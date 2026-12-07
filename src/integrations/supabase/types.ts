@@ -847,6 +847,52 @@ export type Database = {
         }
         Relationships: []
       }
+      registration_notifications: {
+        Row: {
+          attempts: number
+          created_at: string
+          event_key: string
+          id: string
+          invoice_id: string | null
+          last_error: string | null
+          last_message_id: string | null
+          parent_id: string | null
+          recipient: string
+          registration_ids: string[]
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          event_key: string
+          id?: string
+          invoice_id?: string | null
+          last_error?: string | null
+          last_message_id?: string | null
+          parent_id?: string | null
+          recipient: string
+          registration_ids?: string[]
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          event_key?: string
+          id?: string
+          invoice_id?: string | null
+          last_error?: string | null
+          last_message_id?: string | null
+          parent_id?: string | null
+          recipient?: string
+          registration_ids?: string[]
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       registrations: {
         Row: {
           admin_notes: string | null

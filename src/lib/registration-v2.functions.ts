@@ -394,6 +394,20 @@ export const submitFullRegistration = createServerFn({ method: "POST" })
       console.log("[registration] no invoice: all placements were waitlisted");
     }
 
+    // Studio notification: only after registrations are stored. Never fails
+    // the registration; delivery state is tracked and retryable in Admin.
+    try {
+      const { notifyStudioOfRegistration } = await import("./registration-roster.server");
+      await notifyStudioOfRegistration({
+        registrationIds,
+        parentId,
+        invoiceId: invoice?.invoiceId ?? null,
+        invoiceNumber: invoice?.invoiceNumber ?? null,
+      });
+    } catch (e) {
+      console.error("[registration] studio notification failed (non-fatal):", e instanceof Error ? e.message : e);
+    }
+
     mark("total_registration", t0);
     return { ok: true, parent_id: parentId, placements: results, registration_ids: registrationIds, invoice };
   });

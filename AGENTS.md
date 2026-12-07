@@ -5,3 +5,4 @@
 - Unit tests run with `bun run test` (vitest), colocated as `*.test.ts`.
 - Staged schedule changes render only on preview hosts via `src/lib/preview-host.ts`; preview and published share one database, so live class rows change only after owner approval.
 - Billing terms live in `src/lib/terms.ts`; `TERM_CUTOVER_RELEASED` is on since the Jan 2027 cutover migration (drizzle 0001) added class `active`/`registration_open`/`term_key`; new terms are added to `TERMS`, and classes created in the admin get the open term key so renewals include them.
+- Studio registration emails and the admin roster export share `src/lib/registration-roster.ts` (columns, amounts, CSV escaping); the recipient is fixed in the template and delivery is tracked per registration in `registration_notifications` so failures are resendable without re-registering.

@@ -21,6 +21,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageParentButton } from "@/components/admin/MessageParentButton";
+import { StudioRosterPanel } from "@/components/admin/StudioRosterPanel";
 
 function approvalBadge(s: string | null | undefined) {
   const v = s ?? "pending";
@@ -208,6 +209,8 @@ function RegistrationsAdminPage() {
             <Download className="h-4 w-4" /> {exporting ? "Exporting…" : "Export CSV"}
           </Button>
         </div>
+
+        <StudioRosterPanel />
 
         <Card className="mt-8 p-6">
           <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
