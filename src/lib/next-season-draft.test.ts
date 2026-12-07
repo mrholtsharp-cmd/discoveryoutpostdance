@@ -34,5 +34,13 @@ describe("preview host", () => {
     expect(isPreviewHostname("discoveryoutpostdance.lovable.app")).toBe(false);
     expect(isPreviewHostname("discoveryoutpost.dance")).toBe(false);
     expect(isPreviewHostname("www.discoveryoutpost.dance")).toBe(false);
+    expect(isPreviewHostname("discovery-outpost.lovableproject.com")).toBe(false);
+    expect(isPreviewHostname("ab34fa19-5c49-4bf2-a51f-32a874a727a3.lovableproject.com")).toBe(false);
+    expect(isPreviewHostname("project--ab34fa19-5c49-4bf2-a51f-32a874a727a3.lovable.app")).toBe(false);
+    expect(isPreviewHostname("evil-id-preview--x.example.com")).toBe(false);
+  });
+  it("localhost counts only in development", () => {
+    expect(isPreviewHostname("localhost", true)).toBe(true);
+    expect(isPreviewHostname("localhost", false)).toBe(false);
   });
 });
