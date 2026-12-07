@@ -8,6 +8,13 @@ import { getSeasonInfo } from "./season";
 
 export const TERM_CUTOVER_RELEASED = false;
 
+// Old (Fall 2026) classes end Jan 6, 2027. No legacy renewal runs on or after
+// the 1st of that month, so old enrollments are never billed for Jan 2027+.
+export const LEGACY_RENEWALS_END_ISO = "2027-01-01";
+export function legacyRenewalsAllowed(now: Date = new Date()): boolean {
+  return now.toISOString().slice(0, 10) < LEGACY_RENEWALS_END_ISO;
+}
+
 export type Term = {
   key: string; // matches class_schedule.term_key after cutover
   year: number; // stored in invoices.semester_year

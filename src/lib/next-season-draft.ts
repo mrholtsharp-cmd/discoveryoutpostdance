@@ -13,7 +13,7 @@ export type StagedClass = {
   semester_online_cents: number | null;
 };
 
-const p30 = { minutes: 30 as const, registrable: true, monthly_online_cents: 3000, semester_online_cents: 11000 };
+const p30 = { minutes: 30 as const, registrable: true, monthly_online_cents: 3500, semester_online_cents: 11000 };
 const p60 = { minutes: 60 as const, registrable: true, monthly_online_cents: 3500, semester_online_cents: 13000 };
 
 export const NEXT_SEASON_DRAFT = {

@@ -47,3 +47,16 @@ describe("monthly renewals after release", () => {
     expect(renewalTermFor(d("2027-05-01"), true)).toBeNull();
   });
 });
+
+import { legacyRenewalsAllowed } from "./terms";
+describe("old classes end Jan 6, 2027", () => {
+  it("legacy renewals still run Dec 1, 2026", () => {
+    expect(legacyRenewalsAllowed(d("2026-12-01"))).toBe(true);
+  });
+  it("no legacy renewals Jan 1, 2027 or later", () => {
+    for (const s of ["2027-01-01", "2027-01-06", "2027-02-01", "2027-08-01"]) expect(legacyRenewalsAllowed(d(s))).toBe(false);
+  });
+  it("after release old classes never renew: Jan–Apr renewals only for the new term key", () => {
+    expect(renewalTermFor(d("2027-02-01"), true)?.key).toBe("spring-2027");
+  });
+});

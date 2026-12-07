@@ -5,7 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getSeasonInfo } from "./season";
-import { renewalTermFor, TERM_CUTOVER_RELEASED } from "./terms";
+import { renewalTermFor, TERM_CUTOVER_RELEASED, legacyRenewalsAllowed } from "./terms";
 import {
   SEMESTER_MONTHS,
   CASH_DISCOUNT_PER_CLASS_CENTS,
@@ -44,7 +44,7 @@ export async function generateMonthlyRenewalInvoices(now: Date = new Date()): Pr
   // After cutover: only Feb–Apr of the Jan–Apr term renew, and only classes of
   // that term (old classes' enrollments never renew). Legacy path unchanged.
   const term = TERM_CUTOVER_RELEASED ? renewalTermFor(now) : null;
-  if (TERM_CUTOVER_RELEASED && !term) {
+  if ((TERM_CUTOVER_RELEASED && !term) || (!TERM_CUTOVER_RELEASED && !legacyRenewalsAllowed(now))) {
     return { ok: true, month: monthKey, parents_considered: 0, invoices_created: 0, deduped: 0, errors: [] };
   }
   const seasonYear = term ? term.year : getSeasonInfo().seasonYear;
