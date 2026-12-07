@@ -3,8 +3,12 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // Public read: tuition_items table drives the /tuition page.
-export const listTuitionItems = createServerFn({ method: "GET" }).handler(async () => {
+export const listTuitionItems = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: isAdmin } = await supabaseAdmin.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!isAdmin) throw new Error("Forbidden");
   const { data, error } = await supabaseAdmin
     .from("tuition_items")
     .select("*")

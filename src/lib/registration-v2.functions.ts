@@ -33,6 +33,20 @@ const submitSchema = z.object({
   idempotency_key: z.string().trim().min(8).max(80).optional().nullable(),
 });
 
+// Only allow linking an existing, unlinked parent record when the signed-in
+// account's own email is confirmed and matches it (prevents profile takeover).
+async function assertOwnsVerifiedEmail(authUserId: string, normalizedEmail: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.auth.admin.getUserById(authUserId);
+  const u = data?.user;
+  const ok = !error && u && u.email_confirmed_at && (u.email ?? "").trim().toLowerCase() === normalizedEmail;
+  if (!ok) {
+    throw new Error(
+      "A family profile with this email already exists. Please sign in with that email address (and confirm it) to continue registration.",
+    );
+  }
+}
+
 export const listClassesWithAvailability = createServerFn({ method: "GET" })
   .handler(async () => {
     const { createClient } = await import("@supabase/supabase-js");
@@ -143,6 +157,7 @@ export const submitFullRegistration = createServerFn({ method: "POST" })
           "An account with this email already exists. Please sign in as that parent to add another registration.",
         );
       }
+      if (!byEmail.auth_user_id) await assertOwnsVerifiedEmail(authUserId, normalizedEmail);
       parentId = byEmail.id;
       reusedExistingByEmail = true;
       const patch: {
@@ -189,6 +204,7 @@ export const submitFullRegistration = createServerFn({ method: "POST" })
                 "An account with this email already exists. Please sign in as that parent to add another registration.",
               );
             }
+            if (!raced.auth_user_id) await assertOwnsVerifiedEmail(authUserId, normalizedEmail);
             parentId = raced.id;
             reusedExistingByEmail = true;
             if (!raced.auth_user_id) {

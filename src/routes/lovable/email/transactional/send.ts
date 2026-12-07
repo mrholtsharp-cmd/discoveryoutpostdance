@@ -59,6 +59,13 @@ export const Route = createFileRoute("/lovable/email/transactional/send")({
           return Response.json({ error: 'Unauthorized' }, { status: 401 })
         }
 
+        // Only studio admins may send transactional emails through this endpoint.
+        const { data: adminRole } = await supabase
+          .from('user_roles').select('id').eq('user_id', user.id).eq('role', 'admin').maybeSingle()
+        if (!adminRole) {
+          return Response.json({ error: 'Forbidden' }, { status: 403 })
+        }
+
         // Parse request body
         let templateName: string
         let recipientEmail: string

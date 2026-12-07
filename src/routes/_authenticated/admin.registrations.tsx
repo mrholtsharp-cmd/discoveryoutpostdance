@@ -90,7 +90,8 @@ const LEVELS = ["Beginner", "Intermediate", "Advanced"];
 
 function csvEscape(v: unknown): string {
   if (v === null || v === undefined) return "";
-  const s = typeof v === "string" ? v : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
+  let s = typeof v === "string" ? v : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

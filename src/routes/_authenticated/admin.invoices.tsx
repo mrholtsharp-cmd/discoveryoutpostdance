@@ -164,7 +164,7 @@ function AdminInvoicesPage() {
         { duration: 8000 },
       );
       // eslint-disable-next-line no-console
-      console.log("[backfill] summary", r);
+      
       qc.invalidateQueries({ queryKey: ["admin-invoices"] });
     },
     onError: (e: Error) => toast.error(e.message),

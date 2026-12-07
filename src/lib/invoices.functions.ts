@@ -109,7 +109,7 @@ export async function buildInvoiceForRegistration(input: BuildInvoiceInput): Pro
   const seasonYear = season.seasonYear;
 
   const dev = process.env.NODE_ENV !== "production";
-  if (dev) console.log(`[invoice] build_start parent=${input.parentEmail} enrollments=${input.enrollments.length}`);
+  if (dev) console.log(`[invoice] build_start enrollments=${input.enrollments.length}`);
   if (input.enrollments.length === 0) {
     if (dev) console.log("[invoice] skipped: no enrolled students (waitlist-only)");
     return null;
@@ -461,13 +461,13 @@ export const backfillMissingInvoices = createServerFn({ method: "POST" })
             invoice_number: built.invoiceNumber,
             enrollment_count: entry.enrollments.length,
           });
-          if (dev) console.log(`[backfill] created parent=${entry.parent.email} invoice=${built.invoiceNumber} lines=${entry.enrollments.length}`);
+          if (dev) console.log(`[backfill] created invoice=${built.invoiceNumber} lines=${entry.enrollments.length}`);
         } else {
           result.skipped_parents.push({ parent_id: parentId, parent_email: entry.parent.email, reason: "builder returned null" });
         }
       } catch (e: any) {
         result.errors.push({ parent_id: parentId, parent_email: entry.parent.email, message: e?.message ?? String(e) });
-        if (dev) console.log(`[backfill] error parent=${entry.parent.email} msg=${e?.message}`);
+        if (dev) console.log(`[backfill] error msg=${e?.message}`);
       }
     }
 
