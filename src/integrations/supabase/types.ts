@@ -58,6 +58,7 @@ export type Database = {
       }
       class_schedule: {
         Row: {
+          active: boolean
           age_group: string | null
           capacity: number | null
           class_name: string
@@ -67,14 +68,17 @@ export type Database = {
           id: string
           instructor: string | null
           monthly_tuition_cents: number | null
+          registration_open: boolean
           semester_tuition_cents: number | null
           sort_order: number
           stripe_monthly_lookup_key: string | null
           stripe_semester_lookup_key: string | null
+          term_key: string | null
           time: string
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           age_group?: string | null
           capacity?: number | null
           class_name: string
@@ -84,13 +88,16 @@ export type Database = {
           id?: string
           instructor?: string | null
           monthly_tuition_cents?: number | null
+          registration_open?: boolean
           semester_tuition_cents?: number | null
           sort_order?: number
           stripe_monthly_lookup_key?: string | null
           stripe_semester_lookup_key?: string | null
+          term_key?: string | null
           time: string
         }
         Update: {
+          active?: boolean
           age_group?: string | null
           capacity?: number | null
           class_name?: string
@@ -100,10 +107,12 @@ export type Database = {
           id?: string
           instructor?: string | null
           monthly_tuition_cents?: number | null
+          registration_open?: boolean
           semester_tuition_cents?: number | null
           sort_order?: number
           stripe_monthly_lookup_key?: string | null
           stripe_semester_lookup_key?: string | null
+          term_key?: string | null
           time?: string
         }
         Relationships: []

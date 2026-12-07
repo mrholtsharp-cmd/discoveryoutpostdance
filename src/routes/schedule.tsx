@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { LoadError } from "@/components/site/LoadError";
 import { Layout } from "@/components/site/Layout";
 import { Card } from "@/components/ui/card";
-import { StagedSchedulePreview } from "@/components/site/StagedScheduleNotice";
 import { listSchedule } from "@/lib/schedule.functions";
 
 export const Route = createFileRoute("/schedule")({
@@ -36,14 +35,13 @@ function SchedulePage() {
         <span className="text-xs uppercase tracking-[0.25em] text-primary">Class Schedule</span>
         <h1 className="font-display text-5xl sm:text-6xl mt-4">Class Schedule</h1>
         <div role="status" className="mt-6 rounded-md border-2 border-primary/50 bg-primary/10 p-4 text-sm max-w-2xl">
-          <strong>The January – April schedule and prices are not posted yet.</strong> The classes below are the ones currently on file, not the coming season. Times are subject to change — contact the studio or register to confirm your spot.
+          <strong>Wednesdays, January 6 – April 28, 2027.</strong> Some classes overlap because they run in different rooms with different teachers. Times are subject to change — contact the studio or register to confirm your spot.
         </div>
         <p className="mt-2 text-sm">
-          <Link to="/tuition" className="text-primary underline underline-offset-4">Current tuition &amp; fees</Link>
+          <Link to="/tuition" className="text-primary underline underline-offset-4">Tuition &amp; fees</Link>
           {" · "}
           <Link to="/register" className="text-primary underline underline-offset-4">Register</Link>
         </p>
-        <StagedSchedulePreview />
         {isError ? (
           <div className="mt-12">
             <LoadError

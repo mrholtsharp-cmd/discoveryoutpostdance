@@ -7,7 +7,6 @@ import { PaymentMethods } from "@/components/site/PaymentMethods";
 import { useQuery } from "@tanstack/react-query";
 import { listSchedule } from "@/lib/schedule.functions";
 import { SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS } from "@/lib/cash-discount";
-import { StagedTuitionPreview } from "@/components/site/StagedScheduleNotice";
 import { semesterCentsFor } from "@/lib/class-pricing";
 import { LoadError } from "@/components/site/LoadError";
 
@@ -30,8 +29,9 @@ function TuitionPage() {
   // One card per class name (a class can meet on more than one day).
   const classes = Object.values(
     (data ?? []).filter((r: any) => r.registration_open !== false).reduce<Record<string, any>>((acc, r: any) => {
-      if (!acc[r.class_name]) acc[r.class_name] = { ...r, days: [] as string[] };
-      acc[r.class_name].days.push(`${r.day} ${r.time}`);
+      const k = `${r.class_name}|${r.age_group ?? ""}`;
+      if (!acc[k]) acc[k] = { ...r, days: [] as string[] };
+      acc[k].days.push(`${r.day} ${r.time}`);
       return acc;
     }, {}),
   );
@@ -53,13 +53,11 @@ function TuitionPage() {
         </div>
 
         <Card role="status" className="mt-10 p-4 border-2 border-primary/50 bg-primary/10 text-sm">
-          <strong>January – April prices are not posted yet.</strong> The prices below are the rates currently on file for online invoices. They are not the coming January – April prices. Updated prices, including separate cash and online rates, will be posted here once confirmed.
+          <strong>January 6 – April 28, 2027.</strong> Prices below are per class. Cash prices apply when you choose "Pay Cash at the Studio" during registration.
         </Card>
 
-        <StagedTuitionPreview />
-
-        <h2 className="mt-8 font-display text-2xl">Class Tuition — rates currently on file</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Pay monthly for {SEMESTER_MONTHS} months, or once for the whole semester.</p>
+        <h2 className="mt-8 font-display text-2xl">Class Tuition</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Pay monthly for {SEMESTER_MONTHS} months (January–April), or once for the whole semester. The semester price is one flat price for the term.</p>
         {isError ? (
           <div className="mt-4"><LoadError title="We couldn't load class prices" message="Please try again in a moment." onRetry={() => refetch()} retrying={isFetching} /></div>
         ) : isLoading ? (
@@ -71,13 +69,13 @@ function TuitionPage() {
             {classes.map((c: any) => {
               const sem = semesterCentsFor(c);
               return (
-                <Card key={c.class_name} className="p-6">
+                <Card key={`${c.class_name}|${c.age_group ?? ""}`} className="p-6">
                   <h3 className="font-display text-lg">{c.class_name}</h3>
                   {c.age_group && <p className="text-sm text-muted-foreground">Ages {String(c.age_group).replace(/^ages?\s*/i, "")}</p>}
                   {c.monthly_tuition_cents != null ? (
                     <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                      <div><dt className="text-muted-foreground">Monthly (online invoice)</dt><dd className="text-lg font-semibold">{centsToUSD(c.monthly_tuition_cents)}/mo</dd></div>
-                      <div><dt className="text-muted-foreground">Semester (online invoice)</dt><dd className="text-lg font-semibold">{sem != null ? centsToUSD(sem) : "—"}</dd></div>
+                      <div><dt className="text-muted-foreground">Monthly (online invoice / cash)</dt><dd className="text-lg font-semibold">{centsToUSD(c.monthly_tuition_cents)} / {centsToUSD(c.monthly_tuition_cents - CASH_DISCOUNT_PER_CLASS_CENTS)}<span className="text-sm font-normal">/mo</span></dd></div>
+                      <div><dt className="text-muted-foreground">Semester (online invoice / cash)</dt><dd className="text-lg font-semibold">{sem != null ? `${centsToUSD(sem)} / ${centsToUSD(sem - SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS)}` : "—"}</dd></div>
                     </dl>
                   ) : (
                     <p className="mt-3 text-sm text-muted-foreground">Price coming soon — contact us.</p>

@@ -42,15 +42,15 @@ function AdminFeesPage() {
 
 
       <Card className="p-5 space-y-2 border-destructive/60 bg-destructive/5">
-        <h2 className="font-display text-lg">Before you publish: cash discount change</h2>
-        <p className="text-sm">The semester-plan cash discount of {centsToUSD(SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS)} per class is in the code, not tied to the new schedule. Publishing turns it on for <strong>every</strong> new semester-plan cash registration, including the classes currently on file. The monthly plan stays at {centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} per class. Invoices already created don't change.</p>
+        <h2 className="font-display text-lg">Cash discounts</h2>
+        <p className="text-sm">Every new semester-plan cash registration gets {centsToUSD(SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS)} off per class; the monthly plan gets {centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} off per class. Invoices already created don't change.</p>
       </Card>
 
       <Card className="p-5 space-y-3 border-amber-500/60 bg-amber-50/50 dark:bg-amber-950/20">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Staged — pending review, not live</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Live since the Jan 2027 switch-over</span>
           <h2 className="font-display text-xl">{D.day} schedule: {D.label}</h2>
-          <p className="text-sm text-muted-foreground">Confirmed list, shown only in the preview for review. The live Schedule and Tuition pages, registration and invoices still use the class list on the Classes &amp; prices screen. Overlapping times are intentional (several teachers and rooms). Ross appears on the Schedule only, not in registration or tuition.</p>
+          <p className="text-sm text-muted-foreground">The confirmed list, now live on the Classes &amp; prices screen (edit prices and times there). Overlapping times are intentional (several teachers and rooms). Ross appears on the Schedule only, not in registration or tuition.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -66,7 +66,6 @@ function AdminFeesPage() {
         <ul className="text-sm space-y-1">
           <li>Registration fee ${D.fees.registration}, recital fee ${D.fees.recital}. {D.notes}</li>
           <li className="text-muted-foreground">Online invoice = credit/debit card through Stripe. Venmo, Cash App and PayPal are separate and don't go through Stripe.</li>
-          <li className="text-muted-foreground">Going live means replacing the Tuesday/Thursday classes in the class list with these. That changes live data, so it's a separate step after you approve this preview.</li>
         </ul>
       </Card>
 

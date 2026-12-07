@@ -4,4 +4,4 @@
 - Cash discount amounts live only in `src/lib/cash-discount.ts` (monthly vs semester plan); registration summary and invoice creation must both use it so shown totals match invoices.
 - Unit tests run with `bun run test` (vitest), colocated as `*.test.ts`.
 - Staged schedule changes render only on preview hosts via `src/lib/preview-host.ts`; preview and published share one database, so live class rows change only after owner approval.
-- Billing terms live in `src/lib/terms.ts`; `TERM_CUTOVER_RELEASED` keeps legacy Aug–Nov billing until the staged cutover SQL (.lovable/staged) is applied in the same release, because code reading new class columns fails without it.
+- Billing terms live in `src/lib/terms.ts`; `TERM_CUTOVER_RELEASED` is on since the Jan 2027 cutover migration (drizzle 0001) added class `active`/`registration_open`/`term_key`; new terms are added to `TERMS`, and classes created in the admin get the open term key so renewals include them.
