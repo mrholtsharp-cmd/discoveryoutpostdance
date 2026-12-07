@@ -42,7 +42,7 @@ function AdminFeesPage() {
       <Card className="p-5 space-y-3 border-amber-500/60 bg-amber-50/50 dark:bg-amber-950/20">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Not yet active — draft for review</span>
-          <h2 className="font-display text-xl">Next season: {D.label}</h2>
+          <h2 className="font-display text-xl">Pending schedule: {D.label}</h2>
           <p className="text-sm text-muted-foreground">Your list, saved for reference only. It is not on the public site, in registration or in invoices. All classes are on {D.day}s. Times are exactly as you gave them, including the ones that overlap.</p>
         </div>
         <div className="overflow-x-auto">

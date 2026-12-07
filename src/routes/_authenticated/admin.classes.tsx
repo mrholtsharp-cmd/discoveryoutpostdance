@@ -108,7 +108,7 @@ function ClassesPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="font-display text-3xl">Classes &amp; prices</h1>
-          <p className="text-sm text-muted-foreground max-w-xl">This list drives the public Schedule page, the Tuition page and registration. Price changes apply to future invoices only — invoices already created don't change.</p>
+          <p className="text-sm text-muted-foreground max-w-xl">Saving a change here updates the public Schedule page, the Tuition page and which classes families can register for right away. Price changes are used for invoices created after you save; invoices already created or paid keep their original amounts.</p>
           <p className="text-sm text-muted-foreground">{filtered.length} of {classes.data?.length ?? 0}</p>
         </div>
         <div className="flex gap-2">
@@ -209,7 +209,7 @@ function ClassesPage() {
                 <Input id="cls-semester" inputMode="decimal" value={edit.semesterText} onChange={(e) => setEdit({ ...edit, semesterText: e.target.value })} placeholder={dollarsToCents(edit.monthlyText) ? `Blank = ${centsToUSD(dollarsToCents(edit.monthlyText)! * 4)} (4 × monthly)` : "Blank = 4 × monthly"} /></div>
               </div>
               {(priceInvalid(edit.monthlyText) || priceInvalid(edit.semesterText)) && <p className="text-sm text-destructive">Enter prices as numbers, like 35 or 35.50.</p>}
-              <p className="text-xs text-muted-foreground rounded-md bg-muted/40 p-2">New prices apply to future invoices only. Invoices already created or paid keep their original amounts.</p>
+              <p className="text-xs text-muted-foreground rounded-md bg-muted/40 p-2">When you save, the public Schedule and Tuition pages and registration update right away. New prices are used for invoices created after saving; existing invoices don't change.</p>
               <Textarea value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value || null })} placeholder="Description (shown to families)" rows={3} />
             </div>
           )}

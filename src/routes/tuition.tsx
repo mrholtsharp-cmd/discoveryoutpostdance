@@ -50,18 +50,18 @@ function TuitionPage() {
           </Button>
         </div>
 
-        <Card className="mt-10 p-4 border-primary/40 bg-primary/5 text-sm">
-          <strong>January – April season prices are being finalized.</strong> The prices below are the current season's online invoice rates. Updated prices, including separate cash and online rates, will be posted here once confirmed.
+        <Card role="status" className="mt-10 p-4 border-2 border-primary/50 bg-primary/10 text-sm">
+          <strong>January – April prices are not posted yet.</strong> The prices below are the rates currently on file for online invoices. They are not the coming January – April prices. Updated prices, including separate cash and online rates, will be posted here once confirmed.
         </Card>
 
-        <h2 className="mt-8 font-display text-2xl">Class Tuition — current season</h2>
+        <h2 className="mt-8 font-display text-2xl">Class Tuition — rates currently on file</h2>
         <p className="mt-1 text-sm text-muted-foreground">Pay monthly for {SEMESTER_MONTHS} months, or once for the whole semester.</p>
         {isError ? (
           <div className="mt-4"><LoadError title="We couldn't load class prices" message="Please try again in a moment." onRetry={() => refetch()} retrying={isFetching} /></div>
         ) : isLoading ? (
           <p className="mt-4 text-muted-foreground">Loading prices…</p>
         ) : classes.length === 0 ? (
-          <Card className="mt-4 p-6 text-center text-muted-foreground">Class prices for the next season are coming soon. Please contact us at {BUSINESS.phone ?? "the studio"} for details.</Card>
+          <Card className="mt-4 p-6 text-center text-muted-foreground">Class prices are not posted right now. Please contact us at {BUSINESS.phone ?? "the studio"} for details.</Card>
         ) : (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {classes.map((c: any) => {
@@ -89,7 +89,7 @@ function TuitionPage() {
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <PriceCard name="Registration Fee" price={centsToUSD(REGISTRATION_FEE_CENTS)} desc="Once per student per semester." />
           <PriceCard name="Recital Fee" price={centsToUSD(RECITAL_FEE_CENTS)} desc="Once per student." />
-          <PriceCard name="Cash Discount" price={`−${centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} / class`} desc={`Current season: taken off each class when you choose "Pay Cash at the Studio" during registration.`} />
+          <PriceCard name="Cash Discount" price={`−${centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} / class`} desc={`Under current billing: taken off each class when you choose "Pay Cash at the Studio" during registration.`} />
         </div>
 
         <Card className="mt-12 p-5 bg-muted/30">

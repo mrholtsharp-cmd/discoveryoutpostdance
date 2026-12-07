@@ -20,5 +20,5 @@ export const NEXT_SEASON_DRAFT = {
     { length: "1-hour classes", cash: 120, online: 130 },
   ],
   fees: { registration: 10, recital: 10 },
-  notes: "Season includes an extra recital rehearsal and the recital.",
+  notes: "This term includes an extra recital rehearsal and the recital.",
 };

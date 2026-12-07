@@ -9,9 +9,9 @@ export const Route = createFileRoute("/schedule")({
   head: () => ({
     meta: [
       { title: "Class Schedule — Discovery Outpost" },
-      { name: "description", content: "Weekly Tap, Jazz, and Ballet class schedule at Discovery Outpost Performing Arts Dance." },
+      { name: "description", content: "Class schedule for Tap, Jazz, and Ballet at Discovery Outpost Performing Arts Dance." },
       { property: "og:title", content: "Class Schedule — Discovery Outpost" },
-      { property: "og:description", content: "Weekly Tap, Jazz, and Ballet class schedule." },
+      { property: "og:description", content: "Tap, Jazz, and Ballet class schedule." },
       { property: "og:url", content: "/schedule" },
     ],
     links: [{ rel: "canonical", href: "/schedule" }],
@@ -32,13 +32,13 @@ function SchedulePage() {
   return (
     <Layout>
       <section className="mx-auto max-w-5xl px-6 py-20">
-        <span className="text-xs uppercase tracking-[0.25em] text-primary">Weekly Schedule</span>
+        <span className="text-xs uppercase tracking-[0.25em] text-primary">Class Schedule</span>
         <h1 className="font-display text-5xl sm:text-6xl mt-4">Class Schedule</h1>
-        <p className="mt-4 text-muted-foreground max-w-xl">
-          Our weekly classes. Times subject to change — register to confirm your spot.
-        </p>
+        <div role="status" className="mt-6 rounded-md border-2 border-primary/50 bg-primary/10 p-4 text-sm max-w-2xl">
+          <strong>The January – April schedule and prices are not posted yet.</strong> The classes below are the ones currently on file, not the coming season. Times are subject to change — contact the studio or register to confirm your spot.
+        </div>
         <p className="mt-2 text-sm">
-          <Link to="/tuition" className="text-primary underline underline-offset-4">See tuition &amp; fees</Link>
+          <Link to="/tuition" className="text-primary underline underline-offset-4">Current tuition &amp; fees</Link>
           {" · "}
           <Link to="/register" className="text-primary underline underline-offset-4">Register</Link>
         </p>
