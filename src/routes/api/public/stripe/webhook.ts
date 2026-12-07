@@ -23,7 +23,8 @@ export const Route = createFileRoute("/api/public/stripe/webhook")({
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-          const env = (process.env.STRIPE_SECRET_KEY || "").startsWith("sk_live") ? "live" : "test";
+          const { stripeModeLabel } = await import("@/lib/stripe-mode");
+          const env = stripeModeLabel(event.livemode, process.env.STRIPE_SECRET_KEY);
           const { data: existing } = await supabaseAdmin
             .from("stripe_webhook_events").select("id").eq("event_id", event.id).maybeSingle();
           if (existing) return Response.json({ received: true, duplicate: true });

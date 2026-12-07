@@ -1,3 +1,4 @@
+import { stripeModeLabel } from "./stripe-mode";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -112,7 +113,7 @@ export async function ensureInvoicePaymentLink(
       payment_url: session.url,
       stripe_session_created_at: created,
       stripe_session_expires_at: expires,
-      stripe_environment: (process.env.STRIPE_SECRET_KEY || "").startsWith("sk_live") ? "live" : "test",
+      stripe_environment: stripeModeLabel(session.livemode, process.env.STRIPE_SECRET_KEY),
       updated_at: new Date().toISOString(),
     } as never).eq("id", row.id);
 
