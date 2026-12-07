@@ -30,7 +30,7 @@ export async function ensureInvoicePaymentLink(
   opts: { forceNew?: boolean; returnUrl?: string } = {},
 ): Promise<{ payment_url: string; session_id: string; expires_at: string; created_at: string } | { error: string }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { getStripe, getStripeErrorMessage } = await import("./stripe.server");
+  const { getStripe, getStripeSecret, getStripeErrorMessage } = await import("./stripe.server");
 
   const { data: inv, error } = await supabaseAdmin
     .from("invoices")
@@ -113,7 +113,7 @@ export async function ensureInvoicePaymentLink(
       payment_url: session.url,
       stripe_session_created_at: created,
       stripe_session_expires_at: expires,
-      stripe_environment: stripeModeLabel(session.livemode, process.env.STRIPE_SECRET_KEY),
+      stripe_environment: stripeModeLabel(session.livemode, getStripeSecret().key),
       updated_at: new Date().toISOString(),
     } as never).eq("id", row.id);
 
