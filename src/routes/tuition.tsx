@@ -4,6 +4,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BUSINESS, REGISTRATION_FEE_CENTS, RECITAL_FEE_CENTS, CASH_DISCOUNT_PER_CLASS_CENTS, SEMESTER_MONTHS, centsToUSD } from "@/lib/business";
 import { PaymentMethods } from "@/components/site/PaymentMethods";
+import { useQuery } from "@tanstack/react-query";
+import { listSchedule } from "@/lib/schedule.functions";
+import { semesterCentsFor } from "@/lib/class-pricing";
+import { LoadError } from "@/components/site/LoadError";
 
 export const Route = createFileRoute("/tuition")({
   head: () => ({
@@ -15,17 +19,20 @@ export const Route = createFileRoute("/tuition")({
   component: TuitionPage,
 });
 
-const MONTHLY_35 = [
-  "Dance (Ages 3–5)", "Dance (Ages 5–6)", "Dance (Ages 7–10)",
-  "Dance (Ages 10–14)", "Dance (Ages 14–18)",
-];
-const MONTHLY_30 = [
-  "Junior Musical Theater Dance (Ages 8–12)",
-  "Teen Musical Theater Dance (Ages 12–18)",
-  "Boys Tap", "Women's Jazz", "Women's Tap",
-];
-
 function TuitionPage() {
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
+    queryKey: ["schedule"],
+    queryFn: () => listSchedule(),
+    retry: 1,
+  });
+  // One card per class name (a class can meet on more than one day).
+  const classes = Object.values(
+    (data ?? []).reduce<Record<string, any>>((acc, r: any) => {
+      if (!acc[r.class_name]) acc[r.class_name] = { ...r, days: [] as string[] };
+      acc[r.class_name].days.push(`${r.day} ${r.time}`);
+      return acc;
+    }, {}),
+  );
   return (
     <Layout>
       <section className="mx-auto max-w-5xl px-6 py-16">
@@ -43,17 +50,36 @@ function TuitionPage() {
           </Button>
         </div>
 
-        <h2 className="mt-12 font-display text-2xl">Monthly Tuition (4 months)</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {MONTHLY_35.map((n) => <PriceCard key={n} name={n} price="$35/mo" />)}
-          {MONTHLY_30.map((n) => <PriceCard key={n} name={n} price="$30/mo" />)}
-        </div>
-
-        <h2 className="mt-12 font-display text-2xl">Semester Tuition (one payment)</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {MONTHLY_35.map((n) => <PriceCard key={n} name={n} price="$140" />)}
-          {MONTHLY_30.map((n) => <PriceCard key={n} name={n} price="$120" />)}
-        </div>
+        <h2 className="mt-12 font-display text-2xl">Class Tuition</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Pay monthly for {SEMESTER_MONTHS} months, or once for the whole semester.</p>
+        {isError ? (
+          <div className="mt-4"><LoadError title="We couldn't load class prices" message="Please try again in a moment." onRetry={() => refetch()} retrying={isFetching} /></div>
+        ) : isLoading ? (
+          <p className="mt-4 text-muted-foreground">Loading prices…</p>
+        ) : classes.length === 0 ? (
+          <Card className="mt-4 p-6 text-center text-muted-foreground">Class prices for the next season are coming soon. Please contact us at {BUSINESS.phone ?? "the studio"} for details.</Card>
+        ) : (
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {classes.map((c: any) => {
+              const sem = semesterCentsFor(c);
+              return (
+                <Card key={c.class_name} className="p-6">
+                  <h3 className="font-display text-lg">{c.class_name}</h3>
+                  {c.age_group && <p className="text-sm text-muted-foreground">Ages {String(c.age_group).replace(/^ages?\s*/i, "")}</p>}
+                  {c.monthly_tuition_cents != null ? (
+                    <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                      <div><dt className="text-muted-foreground">Monthly</dt><dd className="text-lg font-semibold">{centsToUSD(c.monthly_tuition_cents)}/mo</dd></div>
+                      <div><dt className="text-muted-foreground">Semester</dt><dd className="text-lg font-semibold">{sem != null ? centsToUSD(sem) : "—"}</dd></div>
+                    </dl>
+                  ) : (
+                    <p className="mt-3 text-sm text-muted-foreground">Price coming soon — contact us.</p>
+                  )}
+                  <p className="mt-2 text-xs text-muted-foreground">{c.days.join(" · ")}</p>
+                </Card>
+              );
+            })}
+          </div>
+        )}
 
         <h2 className="mt-12 font-display text-2xl">Fees & Discounts</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">

@@ -15,6 +15,9 @@ import {
 import { listClassesAdmin, upsertClassAdmin, deleteClassAdmin } from "@/lib/admin-v2.functions";
 import { exportPdfReport } from "@/lib/admin-pdf";
 import { toast } from "sonner";
+import { centsToUSD } from "@/lib/business";
+import { semesterCentsFor, dollarsToCents, centsToDollarInput } from "@/lib/class-pricing";
+import { Label } from "@/components/ui/label";
 import { Search, Pencil, Trash2, Plus, Download } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/classes")({
@@ -29,12 +32,22 @@ type Draft = {
   capacity: number | null; sort_order: number;
   description: string | null; age_group: string | null;
   instructor: string | null; monthly_tuition_cents: number | null;
+  semester_tuition_cents: number | null;
+  monthlyText: string; semesterText: string;
 };
 
 const empty: Draft = {
   day: "Monday", class_name: "", time: "", capacity: null, sort_order: 0,
   description: null, age_group: null, instructor: null, monthly_tuition_cents: null,
+  semester_tuition_cents: null, monthlyText: "", semesterText: "",
 };
+
+function toPayload(d: Draft) {
+  const { monthlyText, semesterText, ...rest } = d;
+  return { ...rest, monthly_tuition_cents: dollarsToCents(monthlyText), semester_tuition_cents: dollarsToCents(semesterText) };
+}
+
+function priceInvalid(t: string) { const c = dollarsToCents(t); return c !== null && Number.isNaN(c); }
 
 function ClassesPage() {
   const qc = useQueryClient();
@@ -56,7 +69,7 @@ function ClassesPage() {
   }, [classes.data, q]);
 
   const saveM = useMutation({
-    mutationFn: (d: Draft) => upsert({ data: d }),
+    mutationFn: (d: Draft) => upsert({ data: toPayload(d) }),
     onSuccess: () => {
       toast.success("Class saved");
       setEdit(null);
@@ -80,10 +93,12 @@ function ClassesPage() {
     exportPdfReport({
       title: "Classes Report",
       filename: `classes-${new Date().toISOString().slice(0,10)}.pdf`,
-      columns: ["Day","Class","Time","Age group","Instructor","Capacity","Tuition (¢)"],
+      columns: ["Day","Class","Time","Age group","Instructor","Capacity","Monthly","Semester"],
       rows: filtered.map((c: any) => [
         c.day, c.class_name, c.time, c.age_group ?? "", c.instructor ?? "",
-        c.capacity ?? "", c.monthly_tuition_cents ?? "",
+        c.capacity ?? "",
+        c.monthly_tuition_cents != null ? centsToUSD(c.monthly_tuition_cents) : "",
+        semesterCentsFor(c) != null ? centsToUSD(semesterCentsFor(c)!) : "",
       ]),
     });
   }
@@ -92,7 +107,8 @@ function ClassesPage() {
     <section className="mx-auto max-w-7xl px-4 sm:px-6 py-8 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="font-display text-3xl">Classes</h1>
+          <h1 className="font-display text-3xl">Classes &amp; prices</h1>
+          <p className="text-sm text-muted-foreground max-w-xl">This list drives the public Schedule page, the Tuition page and registration. Price changes apply to future invoices only — invoices already created don't change.</p>
           <p className="text-sm text-muted-foreground">{filtered.length} of {classes.data?.length ?? 0}</p>
         </div>
         <div className="flex gap-2">
@@ -117,6 +133,8 @@ function ClassesPage() {
                 <th className="py-2 px-4">Age</th>
                 <th className="py-2 px-4">Instructor</th>
                 <th className="py-2 px-4">Capacity</th>
+                <th className="py-2 px-4">Monthly</th>
+                <th className="py-2 px-4">Semester</th>
                 <th className="py-2 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -129,12 +147,17 @@ function ClassesPage() {
                   <td className="py-2 px-4 text-muted-foreground">{c.age_group ?? "—"}</td>
                   <td className="py-2 px-4 text-muted-foreground">{c.instructor ?? "—"}</td>
                   <td className="py-2 px-4">{c.capacity ?? "—"}</td>
+                  <td className="py-2 px-4">{c.monthly_tuition_cents != null ? centsToUSD(c.monthly_tuition_cents) : <span className="text-destructive">Not set</span>}</td>
+                  <td className="py-2 px-4">{semesterCentsFor(c) != null ? <>{centsToUSD(semesterCentsFor(c)!)}{c.semester_tuition_cents == null && <span className="text-xs text-muted-foreground"> (4 × monthly)</span>}</> : "—"}</td>
                   <td className="py-2 px-4 text-right whitespace-nowrap">
                     <Button size="sm" variant="ghost" onClick={() => setEdit({
                       id: c.id, day: c.day, class_name: c.class_name, time: c.time,
                       capacity: c.capacity, sort_order: c.sort_order ?? 0,
                       description: c.description, age_group: c.age_group,
                       instructor: c.instructor, monthly_tuition_cents: c.monthly_tuition_cents,
+                      semester_tuition_cents: c.semester_tuition_cents ?? null,
+                      monthlyText: centsToDollarInput(c.monthly_tuition_cents),
+                      semesterText: centsToDollarInput(c.semester_tuition_cents),
                     })}>
                       <Pencil className="h-3.5 w-3.5" /> Edit
                     </Button>
@@ -145,7 +168,7 @@ function ClassesPage() {
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={7} className="py-4 px-4 text-muted-foreground text-sm text-center">No classes.</td></tr>
+                <tr><td colSpan={9} className="py-4 px-4 text-muted-foreground text-sm text-center">{classes.isLoading ? "Loading classes…" : classes.isError ? "Couldn't load classes. Please refresh the page." : q ? "No classes match your search." : "No classes yet. Use \"New class\" to add one."}</td></tr>
               )}
             </tbody>
           </table>
@@ -156,32 +179,43 @@ function ClassesPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{edit?.id ? "Edit class" : "New class"}</DialogTitle>
-            <DialogDescription>Day, time, capacity and tuition settings.</DialogDescription>
+            <DialogDescription>Changes show on the public Schedule and Tuition pages right away.</DialogDescription>
           </DialogHeader>
           {edit && (
             <div className="grid gap-3">
               <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-1"><Label>Day</Label>
                 <Select value={edit.day} onValueChange={(v) => setEdit({ ...edit, day: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{DAYS.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
-                </Select>
-                <Input value={edit.time} onChange={(e) => setEdit({ ...edit, time: e.target.value })} placeholder="Time (e.g. 4:00 - 5:00 PM)" />
+                </Select></div>
+                <div className="grid gap-1"><Label htmlFor="cls-time">Time</Label>
+                <Input id="cls-time" value={edit.time} onChange={(e) => setEdit({ ...edit, time: e.target.value })} placeholder="e.g. 4:00 - 5:00 PM" /></div>
               </div>
-              <Input value={edit.class_name} onChange={(e) => setEdit({ ...edit, class_name: e.target.value })} placeholder="Class name" />
+              <div className="grid gap-1"><Label htmlFor="cls-name">Class name</Label>
+              <Input id="cls-name" value={edit.class_name} onChange={(e) => setEdit({ ...edit, class_name: e.target.value })} /></div>
               <div className="grid grid-cols-2 gap-3">
-                <Input value={edit.age_group ?? ""} onChange={(e) => setEdit({ ...edit, age_group: e.target.value || null })} placeholder="Age group" />
-                <Input value={edit.instructor ?? ""} onChange={(e) => setEdit({ ...edit, instructor: e.target.value || null })} placeholder="Instructor / Teacher" />
+                <div className="grid gap-1"><Label htmlFor="cls-age">Age group</Label>
+                <Input id="cls-age" value={edit.age_group ?? ""} onChange={(e) => setEdit({ ...edit, age_group: e.target.value || null })} /></div>
+                <div className="grid gap-1"><Label htmlFor="cls-teacher">Teacher</Label>
+                <Input id="cls-teacher" value={edit.instructor ?? ""} onChange={(e) => setEdit({ ...edit, instructor: e.target.value || null })} /></div>
               </div>
+              <div className="grid gap-1 max-w-[50%]"><Label htmlFor="cls-cap">Class size limit (spots)</Label>
+              <Input id="cls-cap" type="number" min={0} value={edit.capacity ?? ""} onChange={(e) => setEdit({ ...edit, capacity: e.target.value === "" ? null : Number(e.target.value) })} placeholder="No limit" /></div>
               <div className="grid grid-cols-2 gap-3">
-                <Input type="number" min={0} value={edit.capacity ?? ""} onChange={(e) => setEdit({ ...edit, capacity: e.target.value === "" ? null : Number(e.target.value) })} placeholder="Capacity" />
-                <Input type="number" min={0} value={edit.monthly_tuition_cents ?? ""} onChange={(e) => setEdit({ ...edit, monthly_tuition_cents: e.target.value === "" ? null : Number(e.target.value) })} placeholder="Monthly tuition (cents)" />
+                <div className="grid gap-1"><Label htmlFor="cls-monthly">Monthly price ($ per month)</Label>
+                <Input id="cls-monthly" inputMode="decimal" value={edit.monthlyText} onChange={(e) => setEdit({ ...edit, monthlyText: e.target.value })} placeholder="e.g. 35" /></div>
+                <div className="grid gap-1"><Label htmlFor="cls-semester">Semester price ($ one payment)</Label>
+                <Input id="cls-semester" inputMode="decimal" value={edit.semesterText} onChange={(e) => setEdit({ ...edit, semesterText: e.target.value })} placeholder={dollarsToCents(edit.monthlyText) ? `Blank = ${centsToUSD(dollarsToCents(edit.monthlyText)! * 4)} (4 × monthly)` : "Blank = 4 × monthly"} /></div>
               </div>
-              <Textarea value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value || null })} placeholder="Description" rows={3} />
+              {(priceInvalid(edit.monthlyText) || priceInvalid(edit.semesterText)) && <p className="text-sm text-destructive">Enter prices as numbers, like 35 or 35.50.</p>}
+              <p className="text-xs text-muted-foreground rounded-md bg-muted/40 p-2">New prices apply to future invoices only. Invoices already created or paid keep their original amounts.</p>
+              <Textarea value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value || null })} placeholder="Description (shown to families)" rows={3} />
             </div>
           )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEdit(null)}>Cancel</Button>
-            <Button disabled={!edit?.class_name || !edit?.time || saveM.isPending} onClick={() => edit && saveM.mutate(edit)}>Save</Button>
+            <Button disabled={!edit?.class_name || !edit?.time || saveM.isPending || (!!edit && (priceInvalid(edit.monthlyText) || priceInvalid(edit.semesterText)))} onClick={() => edit && saveM.mutate(edit)}>Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

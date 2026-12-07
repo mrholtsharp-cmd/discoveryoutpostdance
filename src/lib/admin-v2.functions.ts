@@ -213,7 +213,8 @@ const classSchema = z.object({
   description: z.string().nullable().optional(),
   age_group: z.string().nullable().optional(),
   instructor: z.string().nullable().optional(),
-  monthly_tuition_cents: z.number().int().nullable().optional(),
+  monthly_tuition_cents: z.number().int().min(0).nullable().optional(),
+  semester_tuition_cents: z.number().int().min(0).nullable().optional(),
 });
 
 export const upsertClassAdmin = createServerFn({ method: "POST" })

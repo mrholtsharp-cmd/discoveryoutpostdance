@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { LoadError } from "@/components/site/LoadError";
 import { Layout } from "@/components/site/Layout";
@@ -35,7 +35,12 @@ function SchedulePage() {
         <span className="text-xs uppercase tracking-[0.25em] text-primary">Weekly Schedule</span>
         <h1 className="font-display text-5xl sm:text-6xl mt-4">Class Schedule</h1>
         <p className="mt-4 text-muted-foreground max-w-xl">
-          Our weekly rotation of Tap, Jazz, and Ballet classes. Times subject to change — register to confirm your spot.
+          Our weekly classes. Times subject to change — register to confirm your spot.
+        </p>
+        <p className="mt-2 text-sm">
+          <Link to="/tuition" className="text-primary underline underline-offset-4">See tuition &amp; fees</Link>
+          {" · "}
+          <Link to="/register" className="text-primary underline underline-offset-4">Register</Link>
         </p>
         {isError ? (
           <div className="mt-12">
@@ -61,8 +66,15 @@ function SchedulePage() {
                   <ul className="space-y-2">
                     {byDay[day].map((r) => (
                       <li key={r.id} className="flex justify-between gap-4 border-b border-border/60 pb-2 last:border-0">
-                        <span>{r.class_name}</span>
-                        <span className="text-muted-foreground">{r.time}</span>
+                        <span className="min-w-0">
+                          <span className="block">{r.class_name}</span>
+                          {(r.age_group || r.instructor) && (
+                            <span className="block text-xs text-muted-foreground">
+                              {[r.age_group && `Ages ${String(r.age_group).replace(/^ages?\s*/i, "")}`, r.instructor && `with ${r.instructor}`].filter(Boolean).join(" · ")}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-muted-foreground shrink-0">{r.time}</span>
                       </li>
                     ))}
                   </ul>

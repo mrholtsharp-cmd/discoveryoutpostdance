@@ -10,7 +10,7 @@ const TABS: Array<{ to: string; label: string }> = [
   { to: "/admin", label: "Dashboard" },
   { to: "/admin/students", label: "Students" },
   { to: "/admin/parents", label: "Parents" },
-  { to: "/admin/classes", label: "Classes" },
+  { to: "/admin/classes", label: "Classes & prices" },
   { to: "/admin/registrations", label: "Registrations" },
   { to: "/admin/invoices", label: "Invoices" },
   { to: "/admin/messages", label: "Messages" },
@@ -18,7 +18,7 @@ const TABS: Array<{ to: string; label: string }> = [
   { to: "/admin/attendance", label: "Attendance" },
   { to: "/admin/waitlists", label: "Waitlists" },
   { to: "/admin/teachers", label: "Teachers" },
-  { to: "/admin/tuition", label: "Tuition" },
+  { to: "/admin/tuition", label: "Fees" },
   { to: "/admin/invoice-migration", label: "Invoice migration" },
 ];
 
