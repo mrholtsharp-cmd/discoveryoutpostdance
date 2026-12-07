@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { LoadError } from "@/components/site/LoadError";
 import { Layout } from "@/components/site/Layout";
 import { Card } from "@/components/ui/card";
+import { StagedSchedulePreview } from "@/components/site/StagedScheduleNotice";
 import { listSchedule } from "@/lib/schedule.functions";
 
 export const Route = createFileRoute("/schedule")({
@@ -42,6 +43,7 @@ function SchedulePage() {
           {" · "}
           <Link to="/register" className="text-primary underline underline-offset-4">Register</Link>
         </p>
+        <StagedSchedulePreview />
         {isError ? (
           <div className="mt-12">
             <LoadError

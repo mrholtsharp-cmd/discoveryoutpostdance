@@ -7,6 +7,7 @@ import { PaymentMethods } from "@/components/site/PaymentMethods";
 import { useQuery } from "@tanstack/react-query";
 import { listSchedule } from "@/lib/schedule.functions";
 import { SEMESTER_CASH_DISCOUNT_PER_CLASS_CENTS } from "@/lib/cash-discount";
+import { StagedTuitionPreview } from "@/components/site/StagedScheduleNotice";
 import { semesterCentsFor } from "@/lib/class-pricing";
 import { LoadError } from "@/components/site/LoadError";
 
@@ -54,6 +55,8 @@ function TuitionPage() {
         <Card role="status" className="mt-10 p-4 border-2 border-primary/50 bg-primary/10 text-sm">
           <strong>January – April prices are not posted yet.</strong> The prices below are the rates currently on file for online invoices. They are not the coming January – April prices. Updated prices, including separate cash and online rates, will be posted here once confirmed.
         </Card>
+
+        <StagedTuitionPreview />
 
         <h2 className="mt-8 font-display text-2xl">Class Tuition — rates currently on file</h2>
         <p className="mt-1 text-sm text-muted-foreground">Pay monthly for {SEMESTER_MONTHS} months, or once for the whole semester.</p>
