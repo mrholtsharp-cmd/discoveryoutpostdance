@@ -38,7 +38,7 @@ function TuitionPage() {
       <section className="mx-auto max-w-5xl px-6 py-16">
         <h1 className="font-display text-4xl">Tuition & Fees</h1>
         <p className="mt-3 text-muted-foreground max-w-2xl">
-          Choose monthly or semester tuition during registration. Your invoice is generated automatically after you enroll — no online payment required. Pay by cash, Cash App, Venmo, PayPal, or Stripe when available.
+          Choose monthly or semester tuition during registration. Your invoice is created automatically after you enroll. Pay in cash at the studio, by card through the online invoice, or by Venmo, Cash App or PayPal.
         </p>
 
         <div className="mt-6 flex gap-3 flex-wrap">
@@ -50,7 +50,11 @@ function TuitionPage() {
           </Button>
         </div>
 
-        <h2 className="mt-12 font-display text-2xl">Class Tuition</h2>
+        <Card className="mt-10 p-4 border-primary/40 bg-primary/5 text-sm">
+          <strong>January – April season prices are being finalized.</strong> The prices below are the current season's online invoice rates. Updated prices, including separate cash and online rates, will be posted here once confirmed.
+        </Card>
+
+        <h2 className="mt-8 font-display text-2xl">Class Tuition — current season</h2>
         <p className="mt-1 text-sm text-muted-foreground">Pay monthly for {SEMESTER_MONTHS} months, or once for the whole semester.</p>
         {isError ? (
           <div className="mt-4"><LoadError title="We couldn't load class prices" message="Please try again in a moment." onRetry={() => refetch()} retrying={isFetching} /></div>
@@ -68,8 +72,8 @@ function TuitionPage() {
                   {c.age_group && <p className="text-sm text-muted-foreground">Ages {String(c.age_group).replace(/^ages?\s*/i, "")}</p>}
                   {c.monthly_tuition_cents != null ? (
                     <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                      <div><dt className="text-muted-foreground">Monthly</dt><dd className="text-lg font-semibold">{centsToUSD(c.monthly_tuition_cents)}/mo</dd></div>
-                      <div><dt className="text-muted-foreground">Semester</dt><dd className="text-lg font-semibold">{sem != null ? centsToUSD(sem) : "—"}</dd></div>
+                      <div><dt className="text-muted-foreground">Monthly (online invoice)</dt><dd className="text-lg font-semibold">{centsToUSD(c.monthly_tuition_cents)}/mo</dd></div>
+                      <div><dt className="text-muted-foreground">Semester (online invoice)</dt><dd className="text-lg font-semibold">{sem != null ? centsToUSD(sem) : "—"}</dd></div>
                     </dl>
                   ) : (
                     <p className="mt-3 text-sm text-muted-foreground">Price coming soon — contact us.</p>
@@ -85,7 +89,7 @@ function TuitionPage() {
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <PriceCard name="Registration Fee" price={centsToUSD(REGISTRATION_FEE_CENTS)} desc="Once per student per semester." />
           <PriceCard name="Recital Fee" price={centsToUSD(RECITAL_FEE_CENTS)} desc="Once per student." />
-          <PriceCard name="Cash Discount" price={`−${centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} / class`} desc={`When you select "Pay Cash at the Studio" during registration.`} />
+          <PriceCard name="Cash Discount" price={`−${centsToUSD(CASH_DISCOUNT_PER_CLASS_CENTS)} / class`} desc={`Current season: taken off each class when you choose "Pay Cash at the Studio" during registration.`} />
         </div>
 
         <Card className="mt-12 p-5 bg-muted/30">
@@ -93,7 +97,7 @@ function TuitionPage() {
           <ul className="mt-2 text-sm text-muted-foreground space-y-1 list-disc pl-5">
             <li>Registration automatically generates an invoice with all applicable fees.</li>
             <li>Choose monthly or semester tuition and whether to receive monthly or one semester invoice.</li>
-            <li>Pay by cash (at the studio), Cash App ($DOPAdance), Venmo (@DOPADance), PayPal ({BUSINESS.email}), or Stripe when a link is provided.</li>
+            <li>Pay by cash at the studio, by credit/debit card through the online invoice, or separately by Cash App ($DOPAdance), Venmo (@DOPADance) or PayPal ({BUSINESS.email}).</li>
             <li>Registration fee is charged once per student per semester; recital fee is charged once per student.</li>
           </ul>
         </Card>
