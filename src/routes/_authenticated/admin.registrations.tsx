@@ -72,7 +72,7 @@ export const Route = createFileRoute("/_authenticated/admin/registrations")({
     <Layout>
       <section className="mx-auto max-w-6xl px-6 py-16">
         <h1 className="font-display text-3xl">Couldn't load registrations</h1>
-        <p className="text-sm text-muted-foreground mt-2">{error.message}</p>
+        <p className="text-sm text-muted-foreground mt-2">{error instanceof Error ? error.message : String(error)}</p>
       </section>
     </Layout>
   ),
