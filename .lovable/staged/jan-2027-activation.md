@@ -1,6 +1,6 @@
 # Jan 6–Apr 28, 2027 release (prepared, NOT applied)
 
-Prices confirmed: monthly $35 online / $30 cash for every class; semester $110/$100 (30 min), $130/$120 (1 hour).
+Prices confirmed: monthly $35 online / $30 cash for every class except Musical Theater Dance, Adult Ladies Tap and Adult Ladies Jazz, which are $30 online / $25 cash (updated Dec 10, 2026, migration 0003); semester $110/$100 (30 min), $130/$120 (1 hour).
 Waiting on: owner review of the exact SQL before it is applied.
 
 ## Release steps, in order, same sitting

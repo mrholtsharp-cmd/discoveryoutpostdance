@@ -14,6 +14,10 @@ describe("roster amounts", () => {
     expect(classAmountDueCents(base)).toBe(3500);
     expect(classAmountDueCents({ ...base, cash_payment: true })).toBe(3000);
   });
+  it("$30 online monthly class is $25 cash", () => {
+    expect(classAmountDueCents({ ...base, monthly_online_cents: 3000 })).toBe(3000);
+    expect(classAmountDueCents({ ...base, monthly_online_cents: 3000, cash_payment: true })).toBe(2500);
+  });
   it("1-hour semester online $130, cash $120; 30-min $110 / $100", () => {
     expect(classAmountDueCents({ ...base, tuition_plan: "semester" })).toBe(13000);
     expect(classAmountDueCents({ ...base, tuition_plan: "semester", cash_payment: true })).toBe(12000);

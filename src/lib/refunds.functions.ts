@@ -51,7 +51,7 @@ export const refundInvoice = createServerFn({ method: "POST" })
     if (amount > remaining) return { error: `Amount exceeds remaining refundable ($${(remaining / 100).toFixed(2)})` };
 
     try {
-      const stripe = getStripe();
+      const stripe = await getStripe();
       const refund = await stripe.refunds.create({
         payment_intent: row.stripe_payment_intent_id,
         amount,

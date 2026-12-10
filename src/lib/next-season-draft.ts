@@ -14,6 +14,7 @@ export type StagedClass = {
 };
 
 const p30 = { minutes: 30 as const, registrable: true, monthly_online_cents: 3500, semester_online_cents: 11000 };
+const p30lower = { ...p30, monthly_online_cents: 3000 };
 const p60 = { minutes: 60 as const, registrable: true, monthly_online_cents: 3500, semester_online_cents: 13000 };
 
 export const NEXT_SEASON_DRAFT = {
@@ -25,9 +26,9 @@ export const NEXT_SEASON_DRAFT = {
     { time: "1:00 PM – 2:00 PM", name: "Dance", age_group: "5–6", ...p60 },
     { time: "1:30 PM – 2:30 PM", name: "Dance", age_group: "7–9", ...p60 },
     { time: "2:00 PM – 3:00 PM", name: "Dance", age_group: "9–12", ...p60 },
-    { time: "3:00 PM – 3:30 PM", name: "Musical Theater Dance", age_group: null, ...p30 },
-    { time: "3:30 PM – 4:00 PM", name: "Adult Ladies Tap", age_group: null, ...p30 },
-    { time: "4:00 PM – 4:30 PM", name: "Adult Ladies Jazz", age_group: null, ...p30 },
+    { time: "3:00 PM – 3:30 PM", name: "Musical Theater Dance", age_group: null, ...p30lower },
+    { time: "3:30 PM – 4:00 PM", name: "Adult Ladies Tap", age_group: null, ...p30lower },
+    { time: "4:00 PM – 4:30 PM", name: "Adult Ladies Jazz", age_group: null, ...p30lower },
     { time: "4:30 PM – 5:30 PM", name: "After School Dance", age_group: null, ...p60 },
   ] as StagedClass[],
   fees: { registration: 10, recital: 10 },

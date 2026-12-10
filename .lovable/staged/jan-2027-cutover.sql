@@ -28,9 +28,9 @@ SELECT * FROM (VALUES
   ('Wednesday','Dance','1:00 PM – 2:00 PM',3,'5–6',3500,13000,true,true,'spring-2027'),
   ('Wednesday','Dance','1:30 PM – 2:30 PM',4,'7–9',3500,13000,true,true,'spring-2027'),
   ('Wednesday','Dance','2:00 PM – 3:00 PM',5,'9–12',3500,13000,true,true,'spring-2027'),
-  ('Wednesday','Musical Theater Dance','3:00 PM – 3:30 PM',6,NULL,3500,11000,true,true,'spring-2027'),
-  ('Wednesday','Adult Ladies Tap','3:30 PM – 4:00 PM',7,NULL,3500,11000,true,true,'spring-2027'),
-  ('Wednesday','Adult Ladies Jazz','4:00 PM – 4:30 PM',8,NULL,3500,11000,true,true,'spring-2027'),
+  ('Wednesday','Musical Theater Dance','3:00 PM – 3:30 PM',6,NULL,3000,11000,true,true,'spring-2027'),
+  ('Wednesday','Adult Ladies Tap','3:30 PM – 4:00 PM',7,NULL,3000,11000,true,true,'spring-2027'),
+  ('Wednesday','Adult Ladies Jazz','4:00 PM – 4:30 PM',8,NULL,3000,11000,true,true,'spring-2027'),
   ('Wednesday','After School Dance','4:30 PM – 5:30 PM',9,NULL,3500,13000,true,true,'spring-2027')
 ) AS v(day, class_name, time, sort_order, age_group, monthly_tuition_cents, semester_tuition_cents, active, registration_open, term_key)
 WHERE NOT EXISTS (SELECT 1 FROM public.class_schedule WHERE term_key = 'spring-2027');

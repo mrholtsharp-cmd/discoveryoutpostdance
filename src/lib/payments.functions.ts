@@ -64,7 +64,7 @@ export async function ensureInvoicePaymentLink(
     };
   }
 
-  const stripe = getStripe();
+  const stripe = await getStripe();
 
   // Expire the previous session in Stripe so its URL stops accepting payment.
   if (row.stripe_session_id) {
@@ -113,7 +113,7 @@ export async function ensureInvoicePaymentLink(
       payment_url: session.url,
       stripe_session_created_at: created,
       stripe_session_expires_at: expires,
-      stripe_environment: stripeModeLabel(session.livemode, getStripeSecret().key),
+      stripe_environment: stripeModeLabel(session.livemode, (await getStripeSecret()).key),
       updated_at: new Date().toISOString(),
     } as never).eq("id", row.id);
 
@@ -158,7 +158,7 @@ export async function invalidateInvoicePaymentLink(invoiceId: string): Promise<v
     .from("invoices").select("stripe_session_id").eq("id", invoiceId).maybeSingle();
   const sid = (inv as any)?.stripe_session_id;
   if (!sid) return;
-  try { await getStripe().checkout.sessions.expire(sid); } catch { /* noop */ }
+  try { await (await getStripe()).checkout.sessions.expire(sid); } catch { /* noop */ }
   await supabaseAdmin.from("invoices").update({
     stripe_session_id: null,
     payment_url: null,

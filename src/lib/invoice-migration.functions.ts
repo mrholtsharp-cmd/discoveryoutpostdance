@@ -142,7 +142,7 @@ export const runInvoiceMigration = createServerFn({ method: "POST" })
 
       if (r.stripe_session_id) {
         try {
-          await getStripe().checkout.sessions.expire(r.stripe_session_id);
+          await (await getStripe()).checkout.sessions.expire(r.stripe_session_id);
           sessions_expired++;
         } catch (e: any) {
           const msg = String(e?.message ?? e ?? "");

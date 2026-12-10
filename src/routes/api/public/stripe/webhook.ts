@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/public/stripe/webhook")({
         let event: any;
         try {
           const { getStripe } = await import("@/lib/stripe.server");
-          event = getStripe().webhooks.constructEvent(body, sig, secret);
+          event = (await getStripe()).webhooks.constructEvent(body, sig, secret);
         } catch (e: any) {
           console.error("[stripe-webhook] signature verification failed:", e?.message);
           return new Response(`Invalid signature: ${e?.message ?? "unknown"}`, { status: 400 });
