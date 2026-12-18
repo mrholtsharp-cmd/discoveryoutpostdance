@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "run_id": "01a289f0-b611-74e3-b119-e65da0d4a5d2",
+  "refreshed_at": "2026-12-18T16:18:29.693027653Z",
+  "nudged_at": "2026-12-18T16:08:43.406Z",
+  "period": "Dec 11 – Dec 18, 2026",
+  "window": {
+    "from": "2026-12-11",
+    "to": "2026-12-18",
+    "visits": 35
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "fix-parent-cancel-and-leave-waitlist",
+      "lane": "required",
+      "title": "Make Cancel and Leave on the Account page work",
+      "status": "open",
+      "problem": "Parents can't cancel a class or leave a waitlist from their Account",
+      "cause": "Tapping \"Cancel\" or \"Leave\" shows a success message but changes nothing, so the place is never freed for the next family.",
+      "kind": "change",
+      "source": "project-monitoring",
+      "cta": "Make Cancel and Leave work",
+      "change": "Apply the parent's own cancel or leave and show an error if it fails, so places free up.",
+      "message": "On the Account page, a parent who taps \"Cancel\" on a class or \"Leave\" on a waitlist sees a success message, but nothing changes: the class comes back on refresh and the waitlist place is never released. Please make both buttons really cancel the enrollment or remove the waitlist place for that parent's own child, checked on the server, and show an error when nothing was changed. Keep other parents' children protected. This is step fix-parent-cancel-and-leave-waitlist in .lovable/north-star/next-steps.json.",
+      "finding_id": "68dfe48f-c714-52d9-95ab-2a80684abc03",
+      "context": "QA review found this on the Account page: a recent tightening of what parents may change left them able only to view their enrollments and waitlist places, so Cancel and Leave report success while nothing changes. Fix by doing the cancel and the leave in a server function that first checks the child belongs to the signed-in parent, rather than giving parents broad write access back; make the server function report an error when no record changed. The Account page had 2 visits from Dec 11 to Dec 18, 2026 (35 visits that week, 7 of them in one automated-looking burst left out of other counts). The app is live, so this affects families now."
+    },
+    {
+      "id": "add-lawton-to-home-page-title",
+      "lane": "reach",
+      "title": "Name Lawton in the home page title and description",
+      "status": "open",
+      "why": "7 of 35 visits arrived from Google search.",
+      "problem": "Few Lawton families reach the site yet",
+      "cause": "The home page title and the short description shown in Google results don't mention Lawton, the town parents search by.",
+      "kind": "change",
+      "source": "growth",
+      "target": {
+        "metric": "Students enrolled in a class each month",
+        "window_days": 30
+      },
+      "cta": "Add Lawton to the page title",
+      "change": "Put \"Lawton, OK\" in the home page title and description, so local searches can match the studio.",
+      "message": "Please add \"Lawton, OK\" to the home page title and to the description that search results show, and to the matching sharing title and description, keeping the studio name and class types. Google brought 7 of 35 visits from Dec 11 to Dec 18, 2026, and parents search by town. This is step add-lawton-to-home-page-title in .lovable/north-star/next-steps.json.",
+      "context": "First open action of the saved marketing plan (Dec 7, 2026). 7 visits in one automated-looking burst were left out of other counts. Current home page title: \"Discovery Outpost Performing Arts Dance — Tap, Jazz & Ballet\"; the site-wide title and description also lack the town. The studio address in Lawton, OK is already on the page. Use the marketing skill for wording."
+    },
+    {
+      "id": "connect-google-business-profile",
+      "lane": "reach",
+      "title": "Connect Google Business Profile and correct the studio's listing",
+      "status": "open",
+      "why": "7 of 35 visits arrived from Google search.",
+      "problem": "Few nearby families reach the site from the studio's Google listing",
+      "cause": "The likely cause is the Google listing: it is filed as a theater, its website link looks broken and its email differs from the site's.",
+      "kind": "change",
+      "source": "connector-picks",
+      "connector": "google_business_profile",
+      "target": {
+        "metric": "Students enrolled in a class each month",
+        "window_days": 30
+      },
+      "cta": "Connect Google listing",
+      "change": "Set dance school as category and the studio's own site and email, so families can reach it.",
+      "message": "Connect Google Business Profile to update the studio's hours and location details, publish class announcements, and reply to reviews. Then please fix the studio's listing: set the category to dance school, make the website link point only to the studio's site, and ask me which email the listing should show. Google brought 7 of 35 visits from Dec 11 to Dec 18, 2026. This is step connect-google-business-profile in .lovable/north-star/next-steps.json.",
+      "context": "Second open action of the saved marketing plan (Dec 7, 2026), which found the listing categorised as a theater with 8 reviews, a website field that looks like two links run together, and an email that differs from the one the site uses. 7 visits in one automated-looking burst were left out of other counts. Use the Google Business Profile connector and the marketing skill."
+    }
+  ]
+}
